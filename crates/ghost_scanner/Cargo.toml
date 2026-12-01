@@ -12,12 +12,16 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow.workspace = true
+cliclack.workspace = true
+console.workspace = true
 flate2.workspace = true
 ghost_core.workspace = true
-indicatif.workspace = true
 regex.workspace = true
 reqwest.workspace = true
 serde.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
 
 [build-dependencies]
 embed-resource.workspace = true

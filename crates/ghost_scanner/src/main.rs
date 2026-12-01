@@ -1,15 +1,16 @@
 //! Ghost Anticheat scanner: inspects this machine and submits the report.
 
+#![windows_subsystem = "windows"]
+
 mod application;
 mod client;
 mod code;
-mod console;
 mod progress;
+mod session;
+mod terminal;
+#[cfg(windows)]
+mod window;
 
 fn main() {
-    console::show_heading();
-    if let Err(error) = application::run() {
-        console::show_error(&error);
-    }
-    console::pause("Press Enter to close this window.");
+    application::run();
 }

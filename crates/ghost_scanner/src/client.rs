@@ -24,7 +24,17 @@ const RETRY_DELAY: Duration = Duration::from_secs(3);
 
 #[derive(Deserialize)]
 pub struct Invitation {
-    pub requested_by: String,
+    requested_by: String,
+}
+
+impl Invitation {
+    /// Name of the requester without control characters, which could misrepresent the request.
+    pub fn requester(&self) -> String {
+        self.requested_by
+            .chars()
+            .filter(|character| !character.is_control())
+            .collect()
+    }
 }
 
 #[derive(Deserialize)]
