@@ -12,6 +12,13 @@
     "observability": {
         "enabled": true
     },
+    "workers_dev": false,
+    "routes": [
+        {
+            "pattern": "ghost.1jm.dev",
+            "custom_domain": true
+        }
+    ],
     "triggers": {
         "crons": ["0 * * * *"]
     },
