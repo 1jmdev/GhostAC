@@ -3,11 +3,5 @@
     "references": [
         { "path": "./tsconfig.app.json" },
         { "path": "./tsconfig.worker.json" }
-    ],
-    "compilerOptions": {
-        "baseUrl": ".",
-        "paths": {
-            "@/*": ["./client/src/*"]
-        }
-    }
+    ]
 }
