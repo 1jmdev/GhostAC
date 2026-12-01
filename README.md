@@ -22,7 +22,7 @@ and staff read the report on the website.
 | Path | Contents |
 | --- | --- |
 | `crates/ghost_core` | Inspection engine |
-| `crates/ghost_scanner` | Windows executable: consent, scan, upload |
+| `crates/ghost_scanner` | Windows and Linux executable: consent, scan, upload |
 | `rules` | Signatures as TOML, served to the scanner at the start of each scan |
 | `web` | Website and API, a single Cloudflare Worker |
 
@@ -40,10 +40,8 @@ about 7 days. The scanner installs nothing; delete the file to remove it.
 2. In `web`, set `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` and `AUTH_SECRET` with
    `bunx wrangler secret put`.
 3. A push to `main` that changes `web` or `rules` deploys the website and the rules.
-4. A `v*` tag that matches the version in `Cargo.toml` builds and publishes the scanner.
-
-To sign releases through SignPath, add the variables `SIGNPATH_ORGANIZATION_ID`,
-`SIGNPATH_PROJECT_SLUG` and `SIGNPATH_POLICY_SLUG` and the secret `SIGNPATH_API_TOKEN`.
+4. A `v*` tag that matches the version in `Cargo.toml` builds the scanner for Windows and
+   Linux and publishes both to the website and the GitHub release.
 
 ## License
 
