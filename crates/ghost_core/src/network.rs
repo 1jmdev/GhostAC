@@ -123,7 +123,7 @@ fn cache_listing() -> Option<String> {
 
 #[cfg(unix)]
 fn cache_listing() -> Option<String> {
-    system::run_command("resolvectl", &["show-cache"])
+    system::run_command("resolvectl", &["--no-ask-password", "show-cache"])
         .ok()
         .filter(|output| !output.trim().is_empty())
 }
