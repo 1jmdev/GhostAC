@@ -1,5 +1,5 @@
 import type { Platform } from "@schemas/code"
-import { DownloadIcon } from "lucide-react"
+import { CopyIcon, DownloadIcon } from "lucide-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
@@ -15,7 +15,7 @@ export function Download({
     available: Record<Platform, boolean>
     code: string
 }) {
-    const name = `GhostAnticheat-${code.toUpperCase()}`
+    const command = `curl -fsSL ${location.origin}/api/download/${code} | sh`
     const steps: Record<Platform, string[]> = {
         windows: [
             "Download the scanner.",
@@ -23,8 +23,8 @@ export function Download({
             "Confirm the scan and wait until it finishes.",
         ],
         linux: [
-            "Download the scanner.",
-            "Run this in a terminal in the download folder:",
+            "Open a terminal and paste the command.",
+            "Enter your password to allow administrator access.",
             "Confirm the scan and wait until it finishes.",
         ],
     }
@@ -54,12 +54,22 @@ export function Download({
                             <li key={step}>{step}</li>
                         ))}
                     </ol>
-                    {platform === "linux" && (
+                    {available.linux && platform === "linux" && (
                         <pre className="overflow-x-auto rounded-lg bg-muted px-4 py-3 text-xs leading-5">
-                            {`chmod +x ${name}\nsudo ./${name}`}
+                            {command}
                         </pre>
                     )}
-                    {available[platform] ? (
+                    {available[platform] && platform === "linux" ? (
+                        <Button
+                            onClick={() =>
+                                navigator.clipboard.writeText(command)
+                            }
+                            size="xl"
+                        >
+                            <CopyIcon />
+                            Copy command
+                        </Button>
+                    ) : available[platform] ? (
                         <Button
                             render={
                                 <a

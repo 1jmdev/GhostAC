@@ -68,3 +68,27 @@ export const download = factory.createHandlers(
         })
     }
 )
+
+export const launcher = factory.createHandlers(
+    validate("param", codeParameters),
+    async (c) => {
+        const { code } = c.req.valid("param")
+
+        await requireInvitation(c.env.DB, code)
+
+        const { origin } = new URL(c.req.url)
+
+        return c.text(
+            `set -e
+directory=$(mktemp -d "$HOME/.ghostac-XXXXXX")
+trap 'rm -rf "$directory"' EXIT
+scanner="$directory/GhostAnticheat-${code}"
+curl -fL --progress-bar -o "$scanner" "${origin}/api/download/${code}/linux"
+chmod +x "$scanner"
+sudo "$scanner" < /dev/tty
+`,
+            200,
+            { "Cache-Control": "private, no-store" }
+        )
+    }
+)
