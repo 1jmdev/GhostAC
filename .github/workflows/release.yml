@@ -1,0 +1,89 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify that the tag matches the version
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "ghost_scanner") | .version')
+          test "$GITHUB_REF_NAME" = "v$version"
+      - run: rustup update stable && rustup default stable
+      - run: cargo build --release --locked -p ghost_scanner
+      - uses: actions/upload-artifact@v7
+        with:
+          name: unsigned
+          path: target/release/GhostAnticheat.exe
+          if-no-files-found: error
+
+  # Runs once the SignPath project is configured in the repository variables.
+  sign:
+    if: vars.SIGNPATH_ORGANIZATION_ID != ''
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - id: artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "unsigned") | .id')
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - uses: signpath/github-action-submit-signing-request@v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.artifact.outputs.id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 18000
+          output-artifact-directory: signed
+      - uses: actions/upload-artifact@v7
+        with:
+          name: signed
+          path: signed/GhostAnticheat.exe
+          if-no-files-found: error
+
+  publish:
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.sign.result != 'failure' }}
+    needs: [build, sign]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.sign.result == 'success' && 'signed' || 'unsigned' }}
+          path: web/dist
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd web/dist
+          sha256sum GhostAnticheat.exe > GhostAnticheat.exe.sha256
+          gh release create "$GITHUB_REF_NAME" GhostAnticheat.exe GhostAnticheat.exe.sha256 --title "Ghost Anticheat $GITHUB_REF_NAME" --generate-notes
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+        working-directory: web
+      - name: Publish the download
+        working-directory: web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bunx wrangler r2 object put ghostac/releases/GhostAnticheat.exe --file dist/GhostAnticheat.exe --remote
