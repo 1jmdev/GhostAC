@@ -1,6 +1,6 @@
 import { nanoid } from "nanoid"
 import { CODE_LIFETIME, TOKEN_LIFETIME } from "../constants"
-import type { FindingCounts, Report } from "../schemas/report"
+import type { FindingCounts, Report, SessionVerdict } from "../schemas/report"
 import { session } from "../schemas/session"
 import { now } from "../utilities"
 
@@ -144,7 +144,8 @@ export async function startSession(
 export async function completeSession(
     database: D1Database,
     id: string,
-    report: Report,
+    verdict: SessionVerdict,
+    host: Report["host"],
     findingCounts: FindingCounts
 ) {
     const { meta } = await database
@@ -159,8 +160,8 @@ export async function completeSession(
             WHERE id = ? AND status = 'running'`
         )
         .bind(
-            report.verdict,
-            JSON.stringify(report.host),
+            verdict,
+            JSON.stringify(host),
             JSON.stringify(findingCounts),
             now(),
             id

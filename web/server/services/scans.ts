@@ -8,7 +8,7 @@ import {
     findOwnedSession,
     startSession,
 } from "../repositories/sessions"
-import { report } from "../schemas/report"
+import { inspectionModule, type Report, report } from "../schemas/report"
 import { rules } from "../schemas/rules"
 import type { Session } from "../schemas/session"
 import type { Bindings } from "../types"
@@ -53,7 +53,8 @@ export async function submitReport(
         await completeSession(
             env.DB,
             session.id,
-            content,
+            assessVerdict(content),
+            content.host,
             countBy(content.findings, ({ severity }) => severity)
         )
     ) {
@@ -77,3 +78,14 @@ function parseReport(bytes: ArrayBuffer) {
         throw new HTTPException(400, { message: "Report is invalid" })
     }
 }
+
+// The scanner reports a module failure as a finding with this title suffix.
+const isComplete = ({ host, modules, findings }: Report) =>
+    host.elevated &&
+    inspectionModule.options.every((module) => modules.includes(module)) &&
+    !findings.some(({ title }) => title.endsWith("could not complete"))
+
+const assessVerdict = (content: Report) =>
+    content.verdict === "clean" && !isComplete(content)
+        ? "incomplete"
+        : content.verdict

@@ -26,7 +26,11 @@ export const retrieve = factory.createHandlers(
             c.req.valid("param").code
         )
 
-        return c.json({ invitation })
+        const scanner = await c.env.BUCKET.head(SCANNER_KEY)
+
+        return c.json({
+            invitation: { ...invitation, available: scanner !== null },
+        })
     }
 )
 
@@ -48,7 +52,7 @@ export const download = factory.createHandlers(
         return c.body(scanner.body, 200, {
             "Content-Type": "application/vnd.microsoft.portable-executable",
             "Content-Length": String(scanner.size),
-            "Content-Disposition": `attachment; filename="letsSS-${code}.exe"`,
+            "Content-Disposition": `attachment; filename="GhostAnticheat-${code}.exe"`,
             "Cache-Control": "private, no-store",
         })
     }

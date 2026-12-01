@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { findingCounts, host, verdict } from "./report"
+import { findingCounts, host, sessionVerdict } from "./report"
 
 const decodeJson = (value: unknown) =>
     typeof value === "string" ? JSON.parse(value) : value
@@ -10,7 +10,7 @@ export const session = z.object({
     code: z.string(),
     player: z.string().nullable(),
     status: z.enum(["waiting", "running", "complete", "expired"]),
-    verdict: verdict.nullable(),
+    verdict: sessionVerdict.nullable(),
     host: z.preprocess(decodeJson, host.nullable()),
     finding_counts: z.preprocess(decodeJson, findingCounts.nullable()),
     scanner_version: z.string().nullable(),

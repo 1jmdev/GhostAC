@@ -1,8 +1,14 @@
 import { z } from "zod"
 
-const severity = z.enum(["informational", "low", "medium", "high", "critical"])
+export const severity = z.enum([
+    "informational",
+    "low",
+    "medium",
+    "high",
+    "critical",
+])
 
-const inspectionModule = z.enum([
+export const inspectionModule = z.enum([
     "memory",
     "launch_arguments",
     "processes",
@@ -60,7 +66,10 @@ const finding = z.object({
     timestamp: unsigned.nullable(),
 })
 
-export const verdict = z.enum(["clean", "suspicious", "detected"])
+const verdict = z.enum(["clean", "suspicious", "detected"])
+
+// An incomplete inspection that found nothing must not be presented as clean.
+export const sessionVerdict = z.enum([...verdict.options, "incomplete"])
 
 export const host = z.object({
     os: z.string(),
@@ -82,4 +91,9 @@ export const report = z.object({
 })
 
 export type FindingCounts = z.infer<typeof findingCounts>
+export type Severity = z.infer<typeof severity>
+export type InspectionModule = z.infer<typeof inspectionModule>
+export type SessionVerdict = z.infer<typeof sessionVerdict>
+export type Finding = z.infer<typeof finding>
+export type Evidence = z.infer<typeof evidence>
 export type Report = z.infer<typeof report>
