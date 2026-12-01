@@ -13,7 +13,7 @@ use crate::{
     finding::{Evidence, Finding, Severity, Verdict},
     launch_arguments, memory, mods,
     module::Module,
-    network, processes,
+    network, processes, redaction,
     signatures::Signatures,
     system::{self, SystemSnapshot},
 };
@@ -51,15 +51,18 @@ pub struct Report {
 }
 
 impl Report {
-    pub fn to_json(&self) -> Result<String> {
-        Ok(serde_json::to_string_pretty(self)?)
+    /// Serializes the report as JSON with user names and access tokens removed.
+    pub fn to_redacted_json(&self) -> Result<Vec<u8>> {
+        let mut report = serde_json::to_value(self)?;
+        redaction::redact(&mut report);
+        Ok(serde_json::to_vec(&report)?)
     }
 }
 
 /// Runs an inspection session to completion.
 ///
 /// ```no_run
-/// use letsss_core::{Observer, Progress};
+/// use ghost_core::{Observer, Progress, Signatures};
 ///
 /// struct Silent;
 ///
@@ -67,14 +70,15 @@ impl Report {
 ///     fn progress(&self, _: Progress) {}
 /// }
 ///
-/// let report = letsss_core::run(&Silent).unwrap();
+/// let rules = std::fs::read_to_string("rules.json").unwrap();
+/// let signatures = Signatures::new(serde_json::from_str(&rules).unwrap());
+/// let report = ghost_core::run(&signatures, &Silent).unwrap();
 /// println!("{:?}", report.verdict);
 /// ```
-pub fn run(observer: &dyn Observer) -> Result<Report> {
+pub fn run(signatures: &Signatures, observer: &dyn Observer) -> Result<Report> {
     let started = system::now();
-    let signatures = Signatures::load()?;
     let system = SystemSnapshot::capture()?;
-    let context = Context::new(&signatures, &system, observer);
+    let context = Context::new(signatures, &system, observer);
 
     let mut findings: Vec<Finding> = Vec::new();
     if !system.elevated {

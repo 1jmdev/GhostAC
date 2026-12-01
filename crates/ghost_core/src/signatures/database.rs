@@ -1,22 +1,14 @@
-//! Parsing of the embedded signature files into typed records.
+//! Signature records and the matchers compiled from them.
 
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    error::Result,
     finding::{Evidence, Severity},
     signatures::{
         matcher::{Hit, Matcher, Settings, Subject},
         tally::Tally,
     },
 };
-
-static SOURCE: &str = concat!(
-    include_str!("../../signatures/environment.toml"),
-    include_str!("../../signatures/clients.toml"),
-    include_str!("../../signatures/modules.toml"),
-    include_str!("../../signatures/rules.toml"),
-);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -110,7 +102,7 @@ pub struct DownloadSource {
     pub rating: SourceRating,
 }
 
-/// Raw signature records as authored in `signatures/*.toml`.
+/// Raw signature records as authored in `rules/*.toml`.
 #[derive(Clone, Debug, Deserialize)]
 pub struct Database {
     #[serde(rename = "client")]
@@ -168,8 +160,11 @@ impl Database {
 
 /// Signature database together with its compiled matchers.
 ///
-/// ```
-/// let signatures = letsss_core::Signatures::load().unwrap();
+/// ```no_run
+/// use ghost_core::Signatures;
+///
+/// let rules = std::fs::read_to_string("rules.json").unwrap();
+/// let signatures = Signatures::new(serde_json::from_str(&rules).unwrap());
 /// assert!(!signatures.database.clients.is_empty());
 /// ```
 pub struct Signatures {
@@ -180,9 +175,8 @@ pub struct Signatures {
 }
 
 impl Signatures {
-    pub fn load() -> Result<Self> {
-        let database: Database = toml::from_str(SOURCE)?;
-
+    /// Compiles the matchers for `database`.
+    pub fn new(database: Database) -> Self {
         let clients = Matcher::new(
             database
                 .clients
@@ -223,12 +217,12 @@ impl Signatures {
             Settings::default(),
         );
 
-        Ok(Self {
+        Self {
             database,
             clients,
             modules,
             rules,
-        })
+        }
     }
 
     /// Scans with client and module matchers, plus rules covering `scope` when given.

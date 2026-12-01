@@ -1,6 +1,6 @@
-//! Platform-neutral Minecraft screenshare inspection core for letsSS.
+//! Platform-neutral Minecraft screenshare inspection core for Ghost Anticheat.
 //!
-//! [`run`] executes every [`Module`] and returns a [`Report`].
+//! [`run`] executes every [`Module`] against a set of [`Signatures`] and returns a [`Report`].
 
 mod artifacts;
 mod bypass;
@@ -17,6 +17,7 @@ mod orchestrator;
 mod paths;
 mod platform;
 mod processes;
+mod redaction;
 pub mod signatures;
 mod system;
 

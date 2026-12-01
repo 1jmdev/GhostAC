@@ -1,7 +1,18 @@
-use letsss_core::{
+use ghost_core::{
     Signatures,
     signatures::{Matcher, Settings, Subject},
 };
+
+const RULES: &str = concat!(
+    include_str!("../../../rules/environment.toml"),
+    include_str!("../../../rules/clients.toml"),
+    include_str!("../../../rules/modules.toml"),
+    include_str!("../../../rules/rules.toml"),
+);
+
+fn load() -> Signatures {
+    Signatures::new(toml::from_str(RULES).expect("rules parse"))
+}
 
 fn hits(matcher: &Matcher, haystack: &[u8]) -> Vec<String> {
     let mut labels = Vec::new();
@@ -15,7 +26,7 @@ fn utf16(text: &str) -> Vec<u8> {
 
 #[test]
 fn database_parses_and_every_rule_is_satisfiable() {
-    let signatures = Signatures::load().expect("embedded database parses");
+    let signatures = load();
     let database = &signatures.database;
     assert!(database.clients.len() > 100);
     for rule in &database.rules {
@@ -66,7 +77,7 @@ fn module_boundaries_accept_camel_case_and_reject_embedded_words() {
 
 #[test]
 fn domains_resolve_to_clients_including_subdomains() {
-    let signatures = Signatures::load().expect("embedded database parses");
+    let signatures = load();
     let database = &signatures.database;
     assert_eq!(
         database

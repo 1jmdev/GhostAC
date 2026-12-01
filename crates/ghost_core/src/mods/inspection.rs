@@ -33,7 +33,7 @@ const ZIP_SIGNATURE: &[u8] = b"PK\x03\x04";
 const HOLLOW_CLASS_LIMIT: usize = 3;
 const ARCHIVE_SIZE_LIMIT: u64 = 256 << 20;
 const ENDPOINT: &str = "https://api.modrinth.com/v2/version_files";
-const USER_AGENT: &str = concat!("letsSS/", env!("CARGO_PKG_VERSION"));
+const USER_AGENT: &str = concat!("GhostAnticheat/", env!("CARGO_PKG_VERSION"));
 const TIMEOUT: Duration = Duration::from_secs(20);
 const ALGORITHM: &str = "sha1";
 const ORIGIN_KEYS: [&str; 2] = ["HostUrl=", "ReferrerUrl="];

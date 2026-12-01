@@ -24,8 +24,6 @@ pub enum Error {
         #[source]
         source: zip::result::ZipError,
     },
-    #[error("signature database is malformed")]
-    Signatures(#[from] toml::de::Error),
     #[error("report serialization failed")]
     Serialization(#[from] serde_json::Error),
     #[error("hash verification request failed")]
