@@ -1,0 +1,45 @@
+import type { Session } from "@schemas/session"
+import { useQuery } from "@tanstack/react-query"
+import { TriangleAlertIcon } from "lucide-react"
+import { ErrorState, Loading } from "@/components/layout/States"
+import { FindingList } from "@/components/report/FindingList"
+import { ReportSummary } from "@/components/report/ReportSummary"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { api } from "@/lib/api"
+
+export function ReportView({ session }: { session: Session }) {
+    const {
+        data: report,
+        isPending,
+        refetch,
+    } = useQuery({
+        queryKey: ["report", session.id],
+        queryFn: () => api.report(session.id),
+        staleTime: Number.POSITIVE_INFINITY,
+    })
+
+    if (isPending) {
+        return <Loading />
+    }
+
+    if (!report) {
+        return <ErrorState onRetry={refetch} />
+    }
+
+    return (
+        <>
+            {session.verdict === "incomplete" && (
+                <Alert variant="warning">
+                    <TriangleAlertIcon />
+                    <AlertTitle>The inspection was incomplete</AlertTitle>
+                    <AlertDescription>
+                        Nothing serious was found, but some checks could not
+                        run. Do not treat this as a clean result.
+                    </AlertDescription>
+                </Alert>
+            )}
+            <ReportSummary report={report} session={session} />
+            <FindingList findings={report.findings} modules={report.modules} />
+        </>
+    )
+}
