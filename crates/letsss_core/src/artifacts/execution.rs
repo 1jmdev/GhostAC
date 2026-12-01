@@ -6,7 +6,7 @@ use crate::{
     artifacts::inspection::{is_volatile, listing},
     context::Context,
     finding::{Evidence, Finding, Severity},
-    options::Module,
+    module::Module,
     platform::{self, Volume},
     system,
 };

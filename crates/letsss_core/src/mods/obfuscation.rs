@@ -4,7 +4,7 @@ use std::path::Path;
 
 use crate::{
     finding::{Evidence, Finding, Severity},
-    options::Module,
+    module::Module,
 };
 
 const MINIMUM_CLASSES: usize = 10;

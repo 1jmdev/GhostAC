@@ -13,9 +13,6 @@ path = "src/main.rs"
 [dependencies]
 anyhow.workspace = true
 clap.workspace = true
-comfy-table.workspace = true
-console.workspace = true
-dialoguer.workspace = true
 indicatif.workspace = true
 letsss_core.workspace = true
 

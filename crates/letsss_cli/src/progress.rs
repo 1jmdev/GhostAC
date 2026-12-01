@@ -2,9 +2,8 @@
 
 use std::{collections::HashMap, time::Duration};
 
-use console::style;
 use indicatif::{MultiProgress, ProgressBar, ProgressStyle};
-use letsss_core::{Finding, Module, Observer, Progress, Severity};
+use letsss_core::{Finding, Module, Observer, Progress};
 
 const RESOLUTION: u64 = 1000;
 const TICK: Duration = Duration::from_millis(120);
@@ -12,27 +11,27 @@ const DETAIL_WIDTH: usize = 48;
 const TEMPLATE: &str =
     "{spinner:.cyan} {prefix:<20.bold} [{bar:30.cyan/blue}] {percent:>3}%  {msg:.dim}";
 
-/// One progress bar per selected module, updated from the inspection observer.
+/// One progress bar per module, updated from the inspection observer.
 pub struct ModuleProgress {
     container: MultiProgress,
     bars: HashMap<Module, ProgressBar>,
 }
 
 impl ModuleProgress {
-    pub fn new(modules: &[Module]) -> Self {
+    pub fn new() -> Self {
         let container = MultiProgress::new();
         let style = ProgressStyle::with_template(TEMPLATE)
             .expect("progress template is valid")
             .progress_chars("━╸ ");
-        let bars = modules
-            .iter()
+        let bars = Module::ALL
+            .into_iter()
             .map(|module| {
                 let bar = container.add(ProgressBar::new(RESOLUTION));
                 bar.set_style(style.clone());
                 bar.set_prefix(module.label());
                 bar.set_message("waiting");
                 bar.enable_steady_tick(TICK);
-                (*module, bar)
+                (module, bar)
             })
             .collect();
         Self { container, bars }
@@ -58,23 +57,7 @@ impl Observer for ModuleProgress {
         }
     }
 
-    fn finding(&self, finding: &Finding) {
-        if finding.severity >= Severity::High {
-            let client = finding
-                .client
-                .as_deref()
-                .map(|client| format!(" [{client}]"))
-                .unwrap_or_default();
-            self.container
-                .println(format!(
-                    "{} {}{}",
-                    style("●").red().bold(),
-                    finding.title,
-                    style(client).magenta()
-                ))
-                .ok();
-        }
-    }
+    fn finding(&self, _: &Finding) {}
 }
 
 fn truncate(detail: &str) -> String {

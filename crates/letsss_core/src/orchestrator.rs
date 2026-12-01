@@ -11,9 +11,9 @@ use crate::{
     error::{Error, Result},
     files,
     finding::{Evidence, Finding, Severity, Verdict},
-    launch_arguments, memory, mods, network,
-    options::{Module, Options},
-    processes,
+    launch_arguments, memory, mods,
+    module::Module,
+    network, processes,
     signatures::Signatures,
     system::{self, SystemSnapshot},
 };
@@ -62,7 +62,7 @@ impl Report {
 /// ```no_run
 /// use std::sync::atomic::AtomicBool;
 ///
-/// use letsss_core::{Finding, Observer, Options, Progress};
+/// use letsss_core::{Finding, Observer, Progress};
 ///
 /// struct Silent;
 ///
@@ -71,14 +71,14 @@ impl Report {
 ///     fn finding(&self, _: &Finding) {}
 /// }
 ///
-/// let report = letsss_core::run(&Options::default(), &Silent, &AtomicBool::new(false)).unwrap();
+/// let report = letsss_core::run(&Silent, &AtomicBool::new(false)).unwrap();
 /// println!("{:?}", report.verdict);
 /// ```
-pub fn run(options: &Options, observer: &dyn Observer, cancelled: &AtomicBool) -> Result<Report> {
+pub fn run(observer: &dyn Observer, cancelled: &AtomicBool) -> Result<Report> {
     let started = system::now();
     let signatures = Signatures::load()?;
     let system = SystemSnapshot::capture()?;
-    let context = Context::new(options, &signatures, &system, observer, cancelled);
+    let context = Context::new(&signatures, &system, observer, cancelled);
 
     let mut findings: Vec<Finding> = Vec::new();
     if !system.elevated {
@@ -90,8 +90,7 @@ pub fn run(options: &Options, observer: &dyn Observer, cancelled: &AtomicBool) -
     }
 
     let mut was_cancelled = false;
-    let results: Vec<(Module, Result<Vec<Finding>>)> = options
-        .modules
+    let results: Vec<(Module, Result<Vec<Finding>>)> = Module::ALL
         .par_iter()
         .map(|module| (*module, dispatch(&context, *module)))
         .collect();
@@ -131,7 +130,7 @@ pub fn run(options: &Options, observer: &dyn Observer, cancelled: &AtomicBool) -
     Ok(Report {
         verdict: Verdict::assess(&findings),
         host: HostSummary::from_snapshot(&system),
-        modules: options.modules.clone(),
+        modules: Module::ALL.to_vec(),
         started,
         finished: system::now(),
         cancelled: was_cancelled,

@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-use crate::options::Module;
+use crate::module::Module;
 
 const LOW_FINDINGS_FOR_SUSPICION: usize = 3;
 const EVIDENCE_LIMIT: usize = 64;

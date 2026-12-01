@@ -8,7 +8,7 @@ use crate::{
     artifacts::inspection::{listing, tracked_extension},
     context::Context,
     finding::{Evidence, Finding, Severity},
-    options::Module,
+    module::Module,
     paths, system,
 };
 

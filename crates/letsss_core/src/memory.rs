@@ -15,7 +15,7 @@ use crate::{
     error::Result,
     files,
     finding::{Evidence, Finding, Severity},
-    options::Module,
+    module::Module,
     paths,
     platform::ProcessMemory,
     signatures::{Tally, excerpt},

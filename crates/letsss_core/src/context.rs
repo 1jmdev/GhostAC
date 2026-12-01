@@ -7,7 +7,7 @@ use serde::Serialize;
 use crate::{
     error::{Error, Result},
     finding::Finding,
-    options::{Module, Options},
+    module::Module,
     signatures::Signatures,
     system::SystemSnapshot,
 };
@@ -27,7 +27,6 @@ pub trait Observer: Sync {
 }
 
 pub struct Context<'a> {
-    pub options: &'a Options,
     pub signatures: &'a Signatures,
     pub system: &'a SystemSnapshot,
     observer: &'a dyn Observer,
@@ -36,14 +35,12 @@ pub struct Context<'a> {
 
 impl<'a> Context<'a> {
     pub fn new(
-        options: &'a Options,
         signatures: &'a Signatures,
         system: &'a SystemSnapshot,
         observer: &'a dyn Observer,
         cancelled: &'a AtomicBool,
     ) -> Self {
         Self {
-            options,
             signatures,
             system,
             observer,

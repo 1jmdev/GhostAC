@@ -12,7 +12,7 @@ use crate::{
     artifacts::inspection::listing,
     context::Context,
     finding::{Evidence, Finding, Severity},
-    options::Module,
+    module::Module,
     platform::{self, Volume},
     signatures::{Subject, Tally},
     system,

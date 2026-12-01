@@ -8,7 +8,7 @@ use crate::{
     context::Context,
     finding::{Evidence, Finding, Severity},
     mods::archive,
-    options::Module,
+    module::Module,
     signatures::{RuleScope, Tally, excerpt},
 };
 

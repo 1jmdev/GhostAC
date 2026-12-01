@@ -20,7 +20,7 @@ use crate::{
     finding::{Evidence, Finding, Severity},
     launch_arguments,
     mods::{archive, logs, obfuscation},
-    options::Module,
+    module::Module,
     paths,
     signatures::SourceRating,
     system,
@@ -51,10 +51,7 @@ struct Candidate {
 }
 
 pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
-    let directories = match &context.options.game_directory {
-        Some(directory) => vec![directory.clone()],
-        None => paths::game_directories(context.system),
-    };
+    let directories = paths::game_directories(context.system);
     let mut findings = Vec::new();
     let mut archives = Vec::new();
 
@@ -73,13 +70,6 @@ pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
             .flat_map(launch_arguments::classpath_archives)
             .filter(|path| path.is_file()),
     );
-    for path in &context.options.paths {
-        if path.is_dir() {
-            collect_archives(path, 2, &mut archives);
-        } else if path.extension().is_some_and(|extension| extension == "jar") {
-            archives.push(path.clone());
-        }
-    }
     archives.sort_unstable();
     archives.dedup();
 
@@ -95,27 +85,23 @@ pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
         })
         .collect();
 
-    let published = if context.options.online {
-        let hashes: Vec<String> = candidates
-            .iter()
-            .map(|candidate| candidate.hash.clone())
-            .collect();
-        published(&hashes).unwrap_or_else(|error| {
-            findings.push(
-                Finding::new(
-                    Module::Mods,
-                    Severity::Informational,
-                    "Modrinth verification unavailable",
-                )
-                .with_evidence(Evidence::Text {
-                    detail: error.to_string(),
-                }),
-            );
-            HashSet::new()
-        })
-    } else {
+    let hashes: Vec<String> = candidates
+        .iter()
+        .map(|candidate| candidate.hash.clone())
+        .collect();
+    let published = published(&hashes).unwrap_or_else(|error| {
+        findings.push(
+            Finding::new(
+                Module::Mods,
+                Severity::Informational,
+                "Modrinth verification unavailable",
+            )
+            .with_evidence(Evidence::Text {
+                detail: error.to_string(),
+            }),
+        );
         HashSet::new()
-    };
+    });
 
     let completed = AtomicUsize::new(0);
     let total = candidates.len().max(1);
@@ -222,7 +208,7 @@ fn assess(context: &Context, candidate: &Candidate, published: bool) -> Vec<Find
         }
     }
 
-    let unpublished = context.options.online && !published;
+    let unpublished = !published;
     if let Some(identifier) = report.mod_id.as_deref()
         && unpublished
         && database

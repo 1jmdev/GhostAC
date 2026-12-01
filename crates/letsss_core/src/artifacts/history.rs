@@ -5,7 +5,7 @@ use std::{fs, path::Path};
 use crate::{
     context::Context,
     finding::{Evidence, Finding, Severity},
-    options::Module,
+    module::Module,
     paths,
     signatures::{Subject, Tally, excerpt},
 };

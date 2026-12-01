@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use crate::{
     finding::{Evidence, Finding, Severity},
-    options::Module,
+    module::Module,
     signatures::{
         database::{Category, Database},
         matcher::{Hit, Subject},

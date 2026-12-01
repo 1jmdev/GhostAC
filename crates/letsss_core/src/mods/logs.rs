@@ -11,7 +11,7 @@ use flate2::read::GzDecoder;
 
 use crate::{
     finding::{Evidence, Finding, Severity},
-    options::Module,
+    module::Module,
     signatures::{Signatures, Subject, Tally, excerpt},
     system,
 };

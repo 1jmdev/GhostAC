@@ -6,7 +6,7 @@ use crate::{
     context::Context,
     error::Result,
     finding::{Evidence, Finding, Severity},
-    options::Module,
+    module::Module,
     paths,
 };
 

@@ -10,7 +10,7 @@ use winreg::{
 use crate::{
     context::Context,
     finding::{Evidence, Finding, Severity},
-    options::Module,
+    module::Module,
     system,
 };
 
