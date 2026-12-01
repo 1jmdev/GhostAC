@@ -13,7 +13,6 @@ use std::{
 use jiff::Timestamp;
 #[cfg(windows)]
 use nt_time::FileTime;
-use serde::Serialize;
 use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 
 use crate::{
@@ -33,10 +32,9 @@ const GAME_MARKERS: [&str; 6] = [
     "lunar",
 ];
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug)]
 pub struct ProcessRecord {
     pub pid: u32,
-    pub parent: Option<u32>,
     pub name: String,
     pub executable: Option<PathBuf>,
     pub command: Vec<String>,
@@ -85,7 +83,7 @@ impl ProcessRecord {
 }
 
 /// Host state captured at session start and shared by every module.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug)]
 pub struct SystemSnapshot {
     pub os: String,
     pub host: String,
@@ -111,7 +109,6 @@ impl SystemSnapshot {
             .filter(|process| process.thread_kind().is_none())
             .map(|process| ProcessRecord {
                 pid: process.pid().as_u32(),
-                parent: process.parent().map(|parent| parent.as_u32()),
                 name: process.name().to_string_lossy().into_owned(),
                 executable: process.exe().map(Path::to_path_buf),
                 command: lossy(process.cmd()),

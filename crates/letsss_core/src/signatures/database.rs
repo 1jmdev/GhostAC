@@ -46,7 +46,6 @@ pub struct Client {
 #[derive(Clone, Debug, Deserialize)]
 pub struct GenericModule {
     pub name: String,
-    pub category: String,
     pub weight: u32,
     pub strings: Vec<String>,
 }

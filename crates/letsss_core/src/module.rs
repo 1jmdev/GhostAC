@@ -1,9 +1,9 @@
 //! Independently runnable inspection modules.
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 /// An independently runnable inspection module.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Module {
     Memory,

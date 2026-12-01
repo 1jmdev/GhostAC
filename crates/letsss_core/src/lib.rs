@@ -26,4 +26,3 @@ pub use finding::{Evidence, Finding, Severity, Verdict};
 pub use module::Module;
 pub use orchestrator::{HostSummary, Report, run};
 pub use signatures::Signatures;
-pub use system::{ProcessRecord, SystemSnapshot};
