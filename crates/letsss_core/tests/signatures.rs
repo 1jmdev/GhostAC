@@ -14,8 +14,8 @@ fn utf16(text: &str) -> Vec<u8> {
 }
 
 #[test]
-fn database_decodes_and_every_rule_is_satisfiable() {
-    let signatures = Signatures::load().expect("embedded database decodes");
+fn database_parses_and_every_rule_is_satisfiable() {
+    let signatures = Signatures::load().expect("embedded database parses");
     let database = &signatures.database;
     assert!(database.clients.len() > 100);
     for rule in &database.rules {
@@ -66,7 +66,7 @@ fn module_boundaries_accept_camel_case_and_reject_embedded_words() {
 
 #[test]
 fn domains_resolve_to_clients_including_subdomains() {
-    let signatures = Signatures::load().expect("embedded database decodes");
+    let signatures = Signatures::load().expect("embedded database parses");
     let database = &signatures.database;
     assert_eq!(
         database

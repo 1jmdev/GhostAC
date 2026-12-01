@@ -1,4 +1,4 @@
-//! Decoding of the build-time signature blob into typed records.
+//! Parsing of the embedded signature files into typed records.
 
 use serde::{Deserialize, Serialize};
 
@@ -11,9 +11,12 @@ use crate::{
     },
 };
 
-include!(concat!(env!("OUT_DIR"), "/signature_key.rs"));
-
-static ENCODED: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/signatures.bin"));
+static SOURCE: &str = concat!(
+    include_str!("../../signatures/environment.toml"),
+    include_str!("../../signatures/clients.toml"),
+    include_str!("../../signatures/modules.toml"),
+    include_str!("../../signatures/rules.toml"),
+);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -179,14 +182,7 @@ pub struct Signatures {
 
 impl Signatures {
     pub fn load() -> Result<Self> {
-        let decoded: Vec<u8> = ENCODED
-            .iter()
-            .enumerate()
-            .map(|(index, byte)| {
-                byte ^ SIGNATURE_KEY[index % SIGNATURE_KEY.len()].wrapping_add(index as u8)
-            })
-            .collect();
-        let database: Database = serde_json::from_slice(&decoded)?;
+        let database: Database = toml::from_str(SOURCE)?;
 
         let clients = Matcher::new(
             database
