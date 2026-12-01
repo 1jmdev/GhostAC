@@ -1,9 +1,9 @@
 import { createFactory } from "hono/factory"
 import { HTTPException } from "hono/http-exception"
-import { SCANNER_KEY } from "../constants"
+import { SCANNER_KEYS } from "../constants"
 import { validate } from "../middlewares/validation"
 import { findInvitation } from "../repositories/sessions"
-import { codeParameters } from "../schemas/code"
+import { codeParameters, downloadParameters } from "../schemas/code"
 import type { AppEnv } from "../types"
 
 const factory = createFactory<AppEnv>()
@@ -26,22 +26,31 @@ export const retrieve = factory.createHandlers(
             c.req.valid("param").code
         )
 
-        const scanner = await c.env.BUCKET.head(SCANNER_KEY)
+        const [windows, linux] = await Promise.all([
+            c.env.BUCKET.head(SCANNER_KEYS.windows),
+            c.env.BUCKET.head(SCANNER_KEYS.linux),
+        ])
 
         return c.json({
-            invitation: { ...invitation, available: scanner !== null },
+            invitation: {
+                ...invitation,
+                available: {
+                    windows: windows !== null,
+                    linux: linux !== null,
+                },
+            },
         })
     }
 )
 
 export const download = factory.createHandlers(
-    validate("param", codeParameters),
+    validate("param", downloadParameters),
     async (c) => {
-        const { code } = c.req.valid("param")
+        const { code, platform } = c.req.valid("param")
 
         await requireInvitation(c.env.DB, code)
 
-        const scanner = await c.env.BUCKET.get(SCANNER_KEY)
+        const scanner = await c.env.BUCKET.get(SCANNER_KEYS[platform])
 
         if (!scanner) {
             throw new HTTPException(503, {
@@ -49,10 +58,12 @@ export const download = factory.createHandlers(
             })
         }
 
+        const extension = platform === "windows" ? ".exe" : ""
+
         return c.body(scanner.body, 200, {
-            "Content-Type": "application/vnd.microsoft.portable-executable",
+            "Content-Type": "application/octet-stream",
             "Content-Length": String(scanner.size),
-            "Content-Disposition": `attachment; filename="GhostAnticheat-${code}.exe"`,
+            "Content-Disposition": `attachment; filename="GhostAnticheat-${code}${extension}"`,
             "Cache-Control": "private, no-store",
         })
     }

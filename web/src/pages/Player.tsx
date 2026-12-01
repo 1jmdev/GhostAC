@@ -1,22 +1,15 @@
 import { useQuery } from "@tanstack/react-query"
-import { DownloadIcon } from "lucide-react"
 import { Link, useParams } from "react-router-dom"
 import { ErrorState, Loading, Message } from "@/components/layout/States"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Download } from "@/components/player/Download"
 import { Button } from "@/components/ui/button"
 import { api, hasStatus } from "@/lib/api"
-
-const STEPS = [
-    "Download the scanner.",
-    "Open it and allow administrator access.",
-    "Confirm the scan and wait until it finishes.",
-]
 
 const COLLECTED = [
     "Running processes, Minecraft memory and launch arguments",
     "Mods, executable files and traces of recently used programs",
     "Network activity related to known cheats",
-    "Computer name, Windows version and start time",
+    "Computer name, system version and start time",
 ]
 
 export function Player() {
@@ -64,29 +57,7 @@ export function Player() {
                     know and trust this person.
                 </p>
             </div>
-            <ol className="flex list-inside list-decimal flex-col gap-2 text-sm marker:text-muted-foreground">
-                {STEPS.map((step) => (
-                    <li key={step}>{step}</li>
-                ))}
-            </ol>
-            {invitation.available ? (
-                <Button
-                    render={<a download href={`/api/download/${code}`} />}
-                    size="xl"
-                >
-                    <DownloadIcon />
-                    Download for Windows
-                </Button>
-            ) : (
-                <Alert variant="warning">
-                    <AlertTitle>
-                        The scanner is not available right now
-                    </AlertTitle>
-                    <AlertDescription>
-                        Let staff know and try again later.
-                    </AlertDescription>
-                </Alert>
-            )}
+            <Download available={invitation.available} code={code} />
             <p className="text-center text-muted-foreground text-sm">
                 Your code is{" "}
                 <span className="font-mono text-foreground">

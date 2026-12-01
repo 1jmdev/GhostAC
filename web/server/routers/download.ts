@@ -3,6 +3,6 @@ import * as invitations from "../controllers/invitations"
 import type { AppEnv } from "../types"
 
 export const downloadRouter = new Hono<AppEnv>().get(
-    "/:code",
+    "/:code/:platform",
     ...invitations.download
 )

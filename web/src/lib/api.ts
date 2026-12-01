@@ -1,3 +1,4 @@
+import type { Platform } from "@schemas/code"
 import type { Report } from "@schemas/report"
 import type { Session } from "@schemas/session"
 import ky, { isHTTPError } from "ky"
@@ -11,7 +12,7 @@ export type User = {
 export type Invitation = {
     requested_by: string
     player: string | null
-    available: boolean
+    available: Record<Platform, boolean>
 }
 
 export const PAGE_SIZE = 50

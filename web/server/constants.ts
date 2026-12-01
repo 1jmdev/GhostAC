@@ -13,4 +13,7 @@ export const MAXIMUM_COMPRESSED_REPORT = 5 * 1024 * 1024
 export const MAXIMUM_REPORT = 25 * 1024 * 1024
 
 export const RULES_KEY = "rules/current.json"
-export const SCANNER_KEY = "releases/GhostAnticheat.exe"
+export const SCANNER_KEYS = {
+    windows: "releases/GhostAnticheat.exe",
+    linux: "releases/GhostAnticheat",
+}
