@@ -1,0 +1,23 @@
+[package]
+name = "ghost_scanner"
+description = "Ghost Anticheat scanner"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "GhostAnticheat"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+flate2.workspace = true
+ghost_core.workspace = true
+indicatif.workspace = true
+regex.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+
+[build-dependencies]
+embed-resource.workspace = true
