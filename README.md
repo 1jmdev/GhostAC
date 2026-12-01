@@ -1,8 +1,8 @@
 # letsSS
 
 Free and open-source Minecraft screenshare (SS) tool. letsSS inspects a machine for cheat
-clients, ghost clients, autoclickers, and anti-forensic tampering. It is a single
-command-line executable for Windows and Linux.
+clients, ghost clients, autoclickers, and anti-forensic tampering.
+
 
 The only network request is a Modrinth lookup of mod SHA-1 hashes.
 
@@ -21,15 +21,6 @@ The only network request is a Modrinth lookup of mod SHA-1 hashes.
 
 Signatures live in [`crates/letsss_core/signatures`](crates/letsss_core/signatures) as TOML
 and can be extended without code changes.
-
-## Command-line usage
-
-```
-letsss-cli [OPTIONS]
-
-      --json <FILE>  Write the full report as JSON to this file
-      --no-elevate   Do not request administrator rights on Windows
-```
 
 ## License
 
