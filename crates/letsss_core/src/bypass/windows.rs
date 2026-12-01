@@ -18,10 +18,8 @@ const PREFETCH_MINIMUM: usize = 10;
 pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
     context.report(Module::Bypass, 0.1, "Registry");
     let mut findings = registry::inspect(context);
-    context.checkpoint()?;
     context.report(Module::Bypass, 0.5, "Event logs");
     findings.extend(events::inspect(context));
-    context.checkpoint()?;
     context.report(Module::Bypass, 0.8, "Prefetch and journal state");
     findings.extend(inspect_prefetch());
     findings.extend(inspect_journal(context));

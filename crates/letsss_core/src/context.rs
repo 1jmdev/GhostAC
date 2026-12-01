@@ -1,16 +1,8 @@
 //! Shared state handed to every module during a session.
 
-use std::sync::atomic::{AtomicBool, Ordering};
-
 use serde::Serialize;
 
-use crate::{
-    error::{Error, Result},
-    finding::Finding,
-    module::Module,
-    signatures::Signatures,
-    system::SystemSnapshot,
-};
+use crate::{module::Module, signatures::Signatures, system::SystemSnapshot};
 
 /// Progress of one module, as a fraction in `0.0..=1.0`.
 #[derive(Clone, Debug, Serialize)]
@@ -20,17 +12,15 @@ pub struct Progress {
     pub detail: String,
 }
 
-/// Receives progress and findings while a session runs.
+/// Receives progress while a session runs.
 pub trait Observer: Sync {
     fn progress(&self, progress: Progress);
-    fn finding(&self, finding: &Finding);
 }
 
 pub struct Context<'a> {
     pub signatures: &'a Signatures,
     pub system: &'a SystemSnapshot,
     observer: &'a dyn Observer,
-    cancelled: &'a AtomicBool,
 }
 
 impl<'a> Context<'a> {
@@ -38,13 +28,11 @@ impl<'a> Context<'a> {
         signatures: &'a Signatures,
         system: &'a SystemSnapshot,
         observer: &'a dyn Observer,
-        cancelled: &'a AtomicBool,
     ) -> Self {
         Self {
             signatures,
             system,
             observer,
-            cancelled,
         }
     }
 
@@ -54,13 +42,5 @@ impl<'a> Context<'a> {
             fraction: fraction.clamp(0.0, 1.0),
             detail: detail.into(),
         });
-    }
-
-    /// Returns [`Error::Cancelled`] once the operator has cancelled the session.
-    pub fn checkpoint(&self) -> Result<()> {
-        if self.cancelled.load(Ordering::Relaxed) {
-            return Err(Error::Cancelled);
-        }
-        Ok(())
     }
 }

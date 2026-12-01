@@ -3,7 +3,7 @@
 use std::{collections::HashMap, time::Duration};
 
 use indicatif::{MultiProgress, ProgressBar, ProgressStyle};
-use letsss_core::{Finding, Module, Observer, Progress};
+use letsss_core::{Module, Observer, Progress};
 
 const RESOLUTION: u64 = 1000;
 const TICK: Duration = Duration::from_millis(120);
@@ -56,8 +56,6 @@ impl Observer for ModuleProgress {
             bar.set_message(truncate(&progress.detail));
         }
     }
-
-    fn finding(&self, _: &Finding) {}
 }
 
 fn truncate(detail: &str) -> String {

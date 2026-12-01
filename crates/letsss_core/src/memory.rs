@@ -70,7 +70,6 @@ pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
     }
     let mut findings = Vec::new();
     for (index, process) in targets.iter().enumerate() {
-        context.checkpoint()?;
         findings.extend(inspect_process(context, process, index, targets.len())?);
     }
     Ok(findings)
@@ -117,9 +116,6 @@ fn inspect_process(
         .map_init(
             || vec![0u8; CHUNK_SIZE + overlap],
             |buffer, region| {
-                if context.checkpoint().is_err() {
-                    return RegionResult::default();
-                }
                 let result = scan_region(context, &memory, process.pid, region, buffer, overlap);
                 let done =
                     scanned.fetch_add(region.size as u64, Ordering::Relaxed) + region.size as u64;
@@ -132,7 +128,6 @@ fn inspect_process(
             },
         )
         .reduce(RegionResult::default, RegionResult::merge);
-    context.checkpoint()?;
 
     let mut findings = result.tally.findings(
         &signatures.database,

@@ -61,9 +61,6 @@ pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
     let mut findings: Vec<Finding> = targets
         .par_iter()
         .flat_map_iter(|path| {
-            if context.checkpoint().is_err() {
-                return Vec::new();
-            }
             let findings: Vec<Finding> = binary::analyze(context, path)
                 .into_iter()
                 .map(|finding| finding.with_target(path.display().to_string()))
@@ -77,7 +74,6 @@ pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
             findings
         })
         .collect();
-    context.checkpoint()?;
 
     findings.push(Finding::new(
         Module::Files,

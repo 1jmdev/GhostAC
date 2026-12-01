@@ -4,7 +4,7 @@ mod progress;
 
 #[cfg(windows)]
 use std::env;
-use std::{fs, path::PathBuf, sync::atomic::AtomicBool};
+use std::{fs, path::PathBuf};
 
 use anyhow::Context;
 use clap::Parser;
@@ -28,8 +28,7 @@ fn main() -> anyhow::Result<()> {
         return relaunch_elevated();
     }
     let progress = progress::ModuleProgress::new();
-    let report =
-        letsss_core::run(&progress, &AtomicBool::new(false)).context("running inspection")?;
+    let report = letsss_core::run(&progress).context("running inspection")?;
     progress.finish();
     if let Some(path) = &arguments.json {
         fs::write(path, report.to_json()?)

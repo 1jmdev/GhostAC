@@ -38,8 +38,6 @@ pub enum Error {
     },
     #[error("system information is unavailable")]
     System(#[from] sysinfo::Error),
-    #[error("inspection was cancelled")]
-    Cancelled,
     #[error(transparent)]
     Io(#[from] io::Error),
 }

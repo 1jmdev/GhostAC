@@ -37,10 +37,8 @@ pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
         let volumes = platform::volumes();
         context.report(Module::Artifacts, 0.1, "Prefetch");
         findings.extend(prefetch::inspect(context, &volumes));
-        context.checkpoint()?;
         context.report(Module::Artifacts, 0.4, "USN journal");
         findings.extend(journal::inspect(context));
-        context.checkpoint()?;
         context.report(Module::Artifacts, 0.7, "Background activity moderator");
         findings.extend(execution::inspect(context, &volumes));
     }

@@ -124,7 +124,6 @@ pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
             })
             .collect::<Vec<_>>(),
     );
-    context.checkpoint()?;
 
     findings.push(
         Finding::new(

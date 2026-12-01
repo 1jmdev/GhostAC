@@ -1,6 +1,6 @@
 //! Runs the selected modules in parallel and assembles the session report.
 
-use std::{collections::HashSet, sync::atomic::AtomicBool};
+use std::collections::HashSet;
 
 use rayon::prelude::*;
 use serde::Serialize;
@@ -8,7 +8,7 @@ use serde::Serialize;
 use crate::{
     artifacts, bypass,
     context::{Context, Observer},
-    error::{Error, Result},
+    error::Result,
     files,
     finding::{Evidence, Finding, Severity, Verdict},
     launch_arguments, memory, mods,
@@ -47,7 +47,6 @@ pub struct Report {
     pub modules: Vec<Module>,
     pub started: u64,
     pub finished: u64,
-    pub cancelled: bool,
     pub findings: Vec<Finding>,
 }
 
@@ -57,28 +56,25 @@ impl Report {
     }
 }
 
-/// Runs an inspection session to completion or cancellation.
+/// Runs an inspection session to completion.
 ///
 /// ```no_run
-/// use std::sync::atomic::AtomicBool;
-///
-/// use letsss_core::{Finding, Observer, Progress};
+/// use letsss_core::{Observer, Progress};
 ///
 /// struct Silent;
 ///
 /// impl Observer for Silent {
 ///     fn progress(&self, _: Progress) {}
-///     fn finding(&self, _: &Finding) {}
 /// }
 ///
-/// let report = letsss_core::run(&Silent, &AtomicBool::new(false)).unwrap();
+/// let report = letsss_core::run(&Silent).unwrap();
 /// println!("{:?}", report.verdict);
 /// ```
-pub fn run(observer: &dyn Observer, cancelled: &AtomicBool) -> Result<Report> {
+pub fn run(observer: &dyn Observer) -> Result<Report> {
     let started = system::now();
     let signatures = Signatures::load()?;
     let system = SystemSnapshot::capture()?;
-    let context = Context::new(&signatures, &system, observer, cancelled);
+    let context = Context::new(&signatures, &system, observer);
 
     let mut findings: Vec<Finding> = Vec::new();
     if !system.elevated {
@@ -89,20 +85,13 @@ pub fn run(observer: &dyn Observer, cancelled: &AtomicBool) -> Result<Report> {
         ));
     }
 
-    let mut was_cancelled = false;
     let results: Vec<(Module, Result<Vec<Finding>>)> = Module::ALL
         .par_iter()
         .map(|module| (*module, dispatch(&context, *module)))
         .collect();
     for (module, result) in results {
         match result {
-            Ok(module_findings) => {
-                module_findings
-                    .iter()
-                    .for_each(|finding| observer.finding(finding));
-                findings.extend(module_findings);
-            }
-            Err(Error::Cancelled) => was_cancelled = true,
+            Ok(module_findings) => findings.extend(module_findings),
             Err(error) => findings.push(
                 Finding::new(
                     module,
@@ -133,7 +122,6 @@ pub fn run(observer: &dyn Observer, cancelled: &AtomicBool) -> Result<Report> {
         modules: Module::ALL.to_vec(),
         started,
         finished: system::now(),
-        cancelled: was_cancelled,
         findings,
     })
 }
