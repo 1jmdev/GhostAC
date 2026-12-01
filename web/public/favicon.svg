@@ -1,9 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-    <title>letsSS</title>
-    <rect width="64" height="64" rx="15" fill="#6657d9" />
-    <path d="M41 41L52 52" stroke="#fff" stroke-width="7" stroke-linecap="round" />
-    <circle cx="28" cy="28" r="17" fill="#6657d9" stroke="#fff" stroke-width="5" />
-    <path d="M28 18.5L36 23L28 27.5L20 23Z" fill="#fff" />
-    <path d="M19 25L27 29.5V38.5L19 34Z" fill="#ded8ff" />
-    <path d="M37 25L29 29.5V38.5L37 34Z" fill="#a89df0" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+    <title>Ghost Anticheat</title>
+    <rect width="64" height="64" rx="15" fill="#f5f5f5" />
+    <path d="M14 52V30a18 18 0 0 1 36 0v22l-6-5-6 5-6-5-6 5-6-5Z" fill="#171717" />
+    <rect x="22" y="27" width="7" height="9" rx="3.5" fill="#f5f5f5" />
+    <rect x="35" y="27" width="7" height="9" rx="3.5" fill="#f5f5f5" />
 </svg>
