@@ -16,7 +16,7 @@ const USER_AGENT: &str = concat!("GhostAnticheat/", env!("CARGO_PKG_VERSION"));
 /// `GHOST_SERVER` selects another server at compile time for development.
 const SERVER: &str = match option_env!("GHOST_SERVER") {
     Some(server) => server,
-    None => "https://ghost.1jm.dev",
+    None => "https://ghostac.1jm.dev",
 };
 const TIMEOUT: Duration = Duration::from_secs(60);
 const SUBMISSION_ATTEMPTS: u32 = 4;

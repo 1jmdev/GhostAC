@@ -1,7 +1,7 @@
 # Ghost Anticheat
 
 Free and open-source Minecraft screenshare (SS) tool. Staff create a session at
-[ghost.1jm.dev](https://ghost.1jm.dev) and send the player a link. The player runs the scanner,
+[ghostac.1jm.dev](https://ghostac.1jm.dev) and send the player a link. The player runs the scanner,
 and staff read the report on the website.
 
 ## What it checks

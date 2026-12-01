@@ -15,7 +15,7 @@
     "workers_dev": false,
     "routes": [
         {
-            "pattern": "ghost.1jm.dev",
+            "pattern": "ghostac.1jm.dev",
             "custom_domain": true
         }
     ],
