@@ -1,9 +1,8 @@
-import { Hono } from "hono"
+import { app } from "./app"
+import { removeExpiredSessions } from "./services/retention"
+import type { Bindings } from "./types"
 
-const app = new Hono()
-
-app.get("/api/health", (c) => {
-    return c.json({ ok: true })
-})
-
-export default app
+export default {
+    fetch: app.fetch,
+    scheduled: (_, env) => removeExpiredSessions(env),
+} satisfies ExportedHandler<Bindings>

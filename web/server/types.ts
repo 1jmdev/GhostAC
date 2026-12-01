@@ -1,0 +1,29 @@
+import type { DiscordUser } from "@hono/oauth-providers/discord"
+import type { Session } from "./schemas/session"
+
+export type Bindings = {
+    DB: D1Database
+    BUCKET: R2Bucket
+    DISCORD_CLIENT_ID: string
+    DISCORD_CLIENT_SECRET: string
+    AUTH_SECRET: string
+}
+
+export type AppEnv = {
+    Bindings: Bindings
+    Variables: {
+        "user-discord"?: Partial<DiscordUser>
+    }
+}
+
+export type UserEnv = AppEnv & {
+    Variables: {
+        jwtPayload: { sub: string }
+    }
+}
+
+export type ScannerEnv = AppEnv & {
+    Variables: {
+        session: Session
+    }
+}
