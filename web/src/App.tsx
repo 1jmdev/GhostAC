@@ -1,13 +1,40 @@
+import { QueryClientProvider } from "@tanstack/react-query"
 import { BrowserRouter, Route, Routes } from "react-router-dom"
+import { Layout } from "@/components/layout/Layout"
+import { RequireUser } from "@/components/layout/RequireUser"
+import { ToastProvider } from "@/components/ui/toast"
+import { queryClient } from "@/lib/query"
 import { Home } from "@/pages/Home"
+import { NotFound } from "@/pages/NotFound"
+import { Player } from "@/pages/Player"
+import { Session } from "@/pages/Session"
+import { Sessions } from "@/pages/Sessions"
 
 function App() {
     return (
-        <BrowserRouter>
-            <Routes>
-                <Route path="/" element={<Home />} />
-            </Routes>
-        </BrowserRouter>
+        <QueryClientProvider client={queryClient}>
+            <ToastProvider>
+                <BrowserRouter>
+                    <Routes>
+                        <Route element={<Layout />}>
+                            <Route path="/" element={<Home />} />
+                            <Route path="/s/:code" element={<Player />} />
+                            <Route element={<RequireUser />}>
+                                <Route
+                                    path="/sessions"
+                                    element={<Sessions />}
+                                />
+                                <Route
+                                    path="/sessions/:id"
+                                    element={<Session />}
+                                />
+                            </Route>
+                            <Route path="*" element={<NotFound />} />
+                        </Route>
+                    </Routes>
+                </BrowserRouter>
+            </ToastProvider>
+        </QueryClientProvider>
     )
 }
 
