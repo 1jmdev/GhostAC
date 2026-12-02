@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { toastManager } from "@/components/ui/toast"
-import { api } from "@/lib/api"
+import { api, hasStatus } from "@/lib/api"
 import { queryClient } from "@/lib/query"
 
 export function CreateSession({ teamId }: { teamId: string }) {
@@ -27,11 +27,16 @@ export function CreateSession({ teamId }: { teamId: string }) {
             queryClient.invalidateQueries({ queryKey: ["sessions", teamId] })
             navigate(`/teams/${teamId}/sessions/${session.id}`)
         },
-        onError: () =>
-            toastManager.add({
-                title: "Could not create the session",
-                type: "error",
-            }),
+        onError: (error) =>
+            toastManager.add(
+                hasStatus(error, 402)
+                    ? {
+                          title: "Monthly scan limit reached",
+                          description: "Upgrade the team plan in Billing.",
+                          type: "error",
+                      }
+                    : { title: "Could not create the session", type: "error" }
+            ),
     })
 
     const submit = (event: FormEvent) => {

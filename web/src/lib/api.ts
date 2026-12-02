@@ -1,4 +1,11 @@
 import type { Platform } from "@schemas/code"
+import type {
+    Billing,
+    BillingInterval,
+    PaidPlan,
+    ShareLifetime,
+} from "@schemas/plan"
+import type { LinkedAccount, Player, PlayerStatus } from "@schemas/player"
 import type { Report } from "@schemas/report"
 import type { Session, SharedSession } from "@schemas/session"
 import type { Member, Role, Team, TeamInvitation } from "@schemas/team"
@@ -24,10 +31,10 @@ export type TeamInvitationPreview = {
 }
 
 export type SessionFilters = Partial<
-    Record<"search" | "verdict" | "requester", string>
+    Record<"search" | "verdict" | "requester" | "player", string>
 >
 
-export type ShareLifetime = "hour" | "day" | "week"
+export type PlayerFilters = Partial<Record<"search" | "status", string>>
 
 export const PAGE_SIZE = 50
 export const LOGIN_URL = "/api/auth/discord"
@@ -106,6 +113,36 @@ export const api = {
             .json<{ session: Session }>(),
     deleteSession: (teamId: string, id: string) =>
         client.delete(`teams/${teamId}/sessions/${id}`),
+    pinSession: (teamId: string, id: string, retained: boolean) =>
+        client
+            .put(`teams/${teamId}/sessions/${id}/pin`, { json: { retained } })
+            .json<{ session: Session }>(),
+    players: (teamId: string, offset: number, filters: PlayerFilters) =>
+        client
+            .get(`teams/${teamId}/players`, {
+                searchParams: { limit: PAGE_SIZE, offset, ...filters },
+            })
+            .json<{ players: Player[] }>(),
+    player: (teamId: string, id: string) =>
+        client
+            .get(`teams/${teamId}/players/${id}`)
+            .json<{ player: Player; linked: LinkedAccount[] }>(),
+    setPlayerStatus: (teamId: string, id: string, status: PlayerStatus) =>
+        client.put(`teams/${teamId}/players/${id}/status`, {
+            json: { status },
+        }),
+    billing: (teamId: string) =>
+        client.get(`teams/${teamId}/billing`).json<{ billing: Billing }>(),
+    checkout: (teamId: string, plan: PaidPlan, interval: BillingInterval) =>
+        client
+            .post(`teams/${teamId}/billing/checkout`, {
+                json: { plan, interval },
+            })
+            .json<{ url: string }>(),
+    billingPortal: (teamId: string) =>
+        client.post(`teams/${teamId}/billing/portal`).json<{ url: string }>(),
+    syncBilling: (teamId: string) =>
+        client.post(`teams/${teamId}/billing/sync`),
     invitation: (code: string) =>
         client.get(`invitations/${code}`).json<{ invitation: Invitation }>(),
 }

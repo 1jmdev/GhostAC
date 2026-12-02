@@ -1,7 +1,9 @@
+import { PLANS, type ShareLifetime } from "@schemas/plan"
 import type { Session } from "@schemas/session"
 import { useMutation } from "@tanstack/react-query"
 import { CopyIcon, Share2Icon } from "lucide-react"
 import { useState } from "react"
+import { useTeam } from "@/components/teams/TeamLayout"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -12,7 +14,7 @@ import {
     SelectValue,
 } from "@/components/ui/select"
 import { toastManager } from "@/components/ui/toast"
-import { api, type ShareLifetime } from "@/lib/api"
+import { api } from "@/lib/api"
 import { formatTime } from "@/lib/presentation"
 import { queryClient } from "@/lib/query"
 
@@ -20,10 +22,13 @@ const LIFETIMES: { value: ShareLifetime; label: string }[] = [
     { value: "hour", label: "1 hour" },
     { value: "day", label: "24 hours" },
     { value: "week", label: "7 days" },
+    { value: "permanent", label: "Permanent" },
 ]
 
 export function ShareReport({ session }: { session: Session }) {
-    const [lifetime, setLifetime] = useState<ShareLifetime>("day")
+    const { plan } = useTeam()
+    const allowed = PLANS[plan].shareLifetimes
+    const [lifetime, setLifetime] = useState<ShareLifetime>(allowed[0])
     const update = useMutation({
         mutationFn: (shared: boolean) =>
             shared
@@ -54,7 +59,7 @@ export function ShareReport({ session }: { session: Session }) {
                     <h2 className="font-semibold">Public link</h2>
                     <p className="text-muted-foreground text-sm">
                         {session.share_token
-                            ? `Anyone with this link can read the report without logging in until ${formatTime(session.share_expires_at ?? 0)}.`
+                            ? `Anyone with this link can read the report without logging in ${session.share_expires_at ? `until ${formatTime(session.share_expires_at)}` : "until sharing is stopped"}.`
                             : "Share the report with people outside the team, for example in an appeal."}
                     </p>
                 </div>
@@ -73,8 +78,13 @@ export function ShareReport({ session }: { session: Session }) {
                             </SelectTrigger>
                             <SelectPopup>
                                 {LIFETIMES.map(({ value, label }) => (
-                                    <SelectItem key={value} value={value}>
+                                    <SelectItem
+                                        disabled={!allowed.includes(value)}
+                                        key={value}
+                                        value={value}
+                                    >
                                         {label}
+                                        {!allowed.includes(value) && " (Pro)"}
                                     </SelectItem>
                                 ))}
                             </SelectPopup>

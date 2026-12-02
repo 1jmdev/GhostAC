@@ -25,9 +25,11 @@ export function Join() {
             queryClient.invalidateQueries({ queryKey: ["teams"] })
             navigate(`/teams/${team_id}`)
         },
-        onError: () =>
+        onError: (error) =>
             toastManager.add({
-                title: "Could not join the team",
+                title: hasStatus(error, 402)
+                    ? "The team is full on its current plan"
+                    : "Could not join the team",
                 type: "error",
             }),
     })
