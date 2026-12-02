@@ -55,3 +55,6 @@ export const formatTime = (timestamp: number) =>
 
 export const formatAge = (timestamp: number) =>
     formatDistanceToNow(fromUnixTime(timestamp), { addSuffix: true })
+
+export const countOf = (count: number, noun: string) =>
+    `${count} ${noun}${count === 1 ? "" : "s"}`

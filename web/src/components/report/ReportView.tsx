@@ -2,6 +2,7 @@ import type { SharedSession } from "@schemas/session"
 import { useQuery } from "@tanstack/react-query"
 import { TriangleAlertIcon } from "lucide-react"
 import { ErrorState, Loading } from "@/components/layout/States"
+import { DetectionOverview } from "@/components/report/DetectionOverview"
 import { FindingList } from "@/components/report/FindingList"
 import { ReportSummary } from "@/components/report/ReportSummary"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -45,6 +46,7 @@ export function ReportView({
                 </Alert>
             )}
             <ReportSummary report={report} session={session} />
+            <DetectionOverview findings={report.findings} />
             <FindingList findings={report.findings} modules={report.modules} />
         </>
     )

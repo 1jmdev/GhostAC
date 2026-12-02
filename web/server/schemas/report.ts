@@ -26,6 +26,7 @@ const evidence = z.discriminatedUnion("kind", [
         kind: z.literal("file"),
         path: z.string(),
         detail: z.string().nullable(),
+        timestamp: unsigned.nullish(),
     }),
     z.object({
         kind: z.literal("memory"),
@@ -50,6 +51,28 @@ const evidence = z.discriminatedUnion("kind", [
         id: unsigned,
         record: z.string(),
     }),
+    z.object({
+        kind: z.literal("domain"),
+        name: z.string(),
+        address: z.string().nullable(),
+    }),
+    z.object({
+        kind: z.literal("modules"),
+        names: z.array(z.string()),
+    }),
+    z.object({
+        kind: z.literal("matches"),
+        labels: z.array(z.string()),
+    }),
+    z.object({
+        kind: z.literal("line"),
+        text: z.string(),
+    }),
+    z.object({
+        kind: z.literal("error"),
+        message: z.string(),
+    }),
+    // Reports produced by scanners before 0.5 carry free-form text evidence.
     z.object({
         kind: z.literal("text"),
         detail: z.string(),
