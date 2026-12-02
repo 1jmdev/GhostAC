@@ -29,6 +29,11 @@ const EXCLUDED_FILE_MARKERS: [&str; 3] = ["usercache", "usernamecache", "user-ag
 const ACCOUNT_FILE_EXTENSIONS: [&str; 7] =
     ["json", "txt", "properties", "cfg", "dat", "nbt", "toml"];
 
+/// Integrated server log line naming the player who joined a singleplayer or LAN world.
+static LOG_ACCOUNT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"UUID of player ([A-Za-z0-9_]{2,16}) is ([0-9a-fA-F-]{32,36})").unwrap()
+});
+
 /// Profile identifier followed or preceded by a profile name, in any text or binary encoding.
 static TEXT_ACCOUNT: LazyLock<[Regex; 2]> = LazyLock::new(|| {
     let uuid = r"([0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12})";
@@ -92,6 +97,7 @@ pub fn accounts(system: &SystemSnapshot) -> Vec<Account> {
         .into_iter()
         .filter_map(|path| fs::read(path).ok())
         .flat_map(|bytes| extract(&bytes))
+        .chain(logged_accounts(system))
         .chain(active_account(system))
         .collect();
     accounts.sort_unstable();
@@ -178,6 +184,25 @@ fn account_files() -> Vec<PathBuf> {
         flatpak.join("org.jackhuang.hmcl/.hmcl/accounts.json"),
         flatpak.join("com.modrinth.ModrinthApp/data/ModrinthApp/accounts.json"),
     ]
+}
+
+/// Players recorded in the latest log of every game directory.
+fn logged_accounts(system: &SystemSnapshot) -> Vec<Account> {
+    paths::game_directories(system)
+        .into_iter()
+        .filter_map(|directory| fs::read(directory.join("logs/latest.log")).ok())
+        .flat_map(|bytes| {
+            LOG_ACCOUNT
+                .captures_iter(&bytes)
+                .filter_map(|captures| {
+                    Account::new(
+                        std::str::from_utf8(&captures[2]).ok()?,
+                        std::str::from_utf8(&captures[1]).ok()?,
+                    )
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect()
 }
 
 /// Account-like files found by name beneath launcher and game roots, covering unlisted launchers.
