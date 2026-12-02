@@ -1,5 +1,6 @@
 import type { DiscordUser } from "@hono/oauth-providers/discord"
 import type { Session } from "./schemas/session"
+import type { Role } from "./schemas/team"
 
 export type Bindings = {
     DB: D1Database
@@ -25,5 +26,11 @@ export type UserEnv = AppEnv & {
 export type ScannerEnv = AppEnv & {
     Variables: {
         session: Session
+    }
+}
+
+export type TeamEnv = UserEnv & {
+    Variables: {
+        role: Role
     }
 }
