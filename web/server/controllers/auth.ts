@@ -39,7 +39,7 @@ export const login = factory.createHandlers(authenticateDiscord, async (c) => {
         maxAge: AUTH_LIFETIME,
     })
 
-    return c.redirect("/")
+    return c.redirect("/teams")
 })
 
 export const logout = factory.createHandlers((c) => {

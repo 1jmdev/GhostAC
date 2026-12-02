@@ -72,8 +72,8 @@ export function Home() {
                     </p>
                     <div className="flex flex-wrap gap-3">
                         {user ? (
-                            <Button render={<Link to="/sessions" />} size="lg">
-                                Open sessions
+                            <Button render={<Link to="/teams" />} size="lg">
+                                Open dashboard
                                 <ArrowRightIcon />
                             </Button>
                         ) : (
