@@ -11,6 +11,7 @@ use crate::{
     error::Result,
     files,
     finding::{Evidence, Finding, Severity, Verdict},
+    identity::{self, Account},
     launch_arguments, memory, mods,
     module::Module,
     network, processes, redaction,
@@ -25,6 +26,9 @@ pub struct HostSummary {
     pub boot_time: u64,
     pub elevated: bool,
     pub game_processes: usize,
+    pub device: Option<String>,
+    pub player: Option<Account>,
+    pub accounts: Vec<Account>,
 }
 
 impl HostSummary {
@@ -35,6 +39,9 @@ impl HostSummary {
             boot_time: system.boot_time,
             elevated: system.elevated,
             game_processes: system.game_processes().count(),
+            device: identity::device(),
+            player: identity::active_account(system),
+            accounts: identity::accounts(system),
         }
     }
 }

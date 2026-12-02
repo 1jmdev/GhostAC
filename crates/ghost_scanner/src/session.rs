@@ -11,14 +11,14 @@ use crate::{
     progress::ScanProgress,
 };
 
-pub const COLLECTED: [&str; 4] = [
+pub const COLLECTED: [&str; 5] = [
     "Running processes, Minecraft memory and launch arguments",
     "Mods, executable files and traces of recently used programs",
     "Network activity related to known cheats",
     "Computer name, system version and start time",
+    "A hashed device identifier and Minecraft account names saved by launchers",
 ];
-pub const NOTICE: &str =
-    "Mod hashes are also checked against Modrinth. Reports are deleted after about 7 days.";
+pub const NOTICE: &str = "Mod hashes are also checked against Modrinth. Reports are kept for the retention period of the requesting team.";
 
 /// A valid code whose scan has not started.
 pub struct Session {

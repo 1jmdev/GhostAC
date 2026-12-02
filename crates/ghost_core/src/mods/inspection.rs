@@ -11,13 +11,13 @@ use std::{
 
 use rayon::prelude::*;
 use serde::{Serialize, de::IgnoredAny};
-use sha1::{Digest, Sha1};
 use walkdir::{DirEntry, WalkDir};
 
 use crate::{
     context::Context,
     error::Result,
     finding::{Evidence, Finding, Severity},
+    identity::sha1_hex,
     launch_arguments,
     mods::{archive, logs, obfuscation},
     module::Module,
@@ -77,10 +77,7 @@ pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
         .into_par_iter()
         .filter_map(|path| {
             let bytes = fs::read(&path).ok()?;
-            let hash = Sha1::digest(&bytes)
-                .iter()
-                .map(|byte| format!("{byte:02x}"))
-                .collect();
+            let hash = sha1_hex(&bytes);
             Some(Candidate { path, bytes, hash })
         })
         .collect();

@@ -35,6 +35,15 @@ pub fn system_drive() -> char {
         .unwrap_or(DEFAULT_SYSTEM_DRIVE)
 }
 
+/// Default Minecraft root used by the official launcher.
+pub fn minecraft() -> PathBuf {
+    if cfg!(windows) {
+        data().join(".minecraft")
+    } else {
+        home().join(".minecraft")
+    }
+}
+
 pub fn temp() -> PathBuf {
     env::temp_dir()
 }
@@ -44,11 +53,7 @@ pub fn game_directories(system: &SystemSnapshot) -> Vec<PathBuf> {
     let home = home();
     let data = data();
     let mut directories = vec![
-        if cfg!(windows) {
-            data.join(".minecraft")
-        } else {
-            home.join(".minecraft")
-        },
+        minecraft(),
         home.join(".lunarclient").join("offline"),
         data.join(".feather"),
         data.join(".tlauncher"),
