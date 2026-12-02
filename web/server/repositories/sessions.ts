@@ -6,7 +6,9 @@ import { now } from "../utilities"
 
 const COLUMNS = `
     id,
-    owner_id,
+    team_id,
+    created_by,
+    (SELECT name FROM users WHERE users.id = sessions.created_by) AS created_by_name,
     code,
     player,
     CASE
@@ -28,17 +30,18 @@ const COLUMNS = `
 
 export async function createSession(
     database: D1Database,
-    values: { ownerId: string; code: string; player?: string }
+    values: { teamId: string; createdBy: string; code: string; player?: string }
 ) {
     const row = await database
         .prepare(
-            `INSERT INTO sessions (id, owner_id, code, player, created_at)
-            VALUES (?, ?, ?, ?, ?)
+            `INSERT INTO sessions (id, team_id, created_by, code, player, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
             RETURNING ${COLUMNS}`
         )
         .bind(
             nanoid(),
-            values.ownerId,
+            values.teamId,
+            values.createdBy,
             values.code,
             values.player ?? null,
             now()
@@ -50,35 +53,35 @@ export async function createSession(
 
 export async function listSessions(
     database: D1Database,
-    ownerId: string,
+    teamId: string,
     page: { limit: number; offset: number }
 ) {
     const { results } = await database
         .prepare(
             `SELECT ${COLUMNS}
             FROM sessions
-            WHERE owner_id = ?
+            WHERE team_id = ?
             ORDER BY created_at DESC, id
             LIMIT ? OFFSET ?`
         )
-        .bind(ownerId, page.limit, page.offset)
+        .bind(teamId, page.limit, page.offset)
         .all()
 
     return session.array().parse(results)
 }
 
-export async function findOwnedSession(
+export async function findTeamSession(
     database: D1Database,
     id: string,
-    ownerId: string
+    teamId: string
 ) {
     const row = await database
         .prepare(
             `SELECT ${COLUMNS}
             FROM sessions
-            WHERE id = ? AND owner_id = ?`
+            WHERE id = ? AND team_id = ?`
         )
-        .bind(id, ownerId)
+        .bind(id, teamId)
         .first()
 
     return session.nullable().parse(row)
@@ -87,15 +90,20 @@ export async function findOwnedSession(
 export const findInvitation = (database: D1Database, code: string) =>
     database
         .prepare(
-            `SELECT users.name AS requested_by, sessions.player
+            `SELECT users.name AS requested_by, teams.name AS team, sessions.player
             FROM sessions
-            JOIN users ON users.id = sessions.owner_id
+            JOIN users ON users.id = sessions.created_by
+            JOIN teams ON teams.id = sessions.team_id
             WHERE sessions.code = ?
                 AND sessions.status = 'waiting'
                 AND sessions.created_at > ?`
         )
         .bind(code, now() - CODE_LIFETIME)
-        .first<{ requested_by: string; player: string | null }>()
+        .first<{
+            requested_by: string
+            team: string
+            player: string | null
+        }>()
 
 export async function findRunningSession(
     database: D1Database,

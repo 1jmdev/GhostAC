@@ -5,7 +5,7 @@ import { MAXIMUM_REPORT, RULES_KEY } from "../constants"
 import { deleteReports, saveReport } from "../repositories/reports"
 import {
     completeSession,
-    findOwnedSession,
+    findTeamSession,
     startSession,
 } from "../repositories/sessions"
 import { inspectionModule, type Report, report } from "../schemas/report"
@@ -61,8 +61,8 @@ export async function submitReport(
         return
     }
 
-    // The owner may have deleted the session while the report was uploading.
-    if (!(await findOwnedSession(env.DB, session.id, session.owner_id))) {
+    // The team may have deleted the session while the report was uploading.
+    if (!(await findTeamSession(env.DB, session.id, session.team_id))) {
         await deleteReports(env.BUCKET, [session.id])
     }
 

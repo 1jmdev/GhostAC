@@ -6,7 +6,9 @@ const decodeJson = (value: unknown) =>
 
 export const session = z.object({
     id: z.string(),
-    owner_id: z.string(),
+    team_id: z.string(),
+    created_by: z.string(),
+    created_by_name: z.string(),
     code: z.string(),
     player: z.string().nullable(),
     status: z.enum(["waiting", "running", "complete", "expired"]),
@@ -30,6 +32,7 @@ export const listSessionsQuery = z.object({
 })
 
 export const sessionParameters = z.object({
+    teamId: z.nanoid(),
     id: z.nanoid(),
 })
 

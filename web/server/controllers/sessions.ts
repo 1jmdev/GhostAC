@@ -1,11 +1,12 @@
 import { createFactory } from "hono/factory"
 import { HTTPException } from "hono/http-exception"
+import { requireRole } from "../middlewares/authentication"
 import { validate } from "../middlewares/validation"
 import { deleteReports, findReport } from "../repositories/reports"
 import {
     createSession,
     deleteSessions,
-    findOwnedSession,
+    findTeamSession,
     listSessions,
 } from "../repositories/sessions"
 import {
@@ -13,17 +14,17 @@ import {
     listSessionsQuery,
     sessionParameters,
 } from "../schemas/session"
-import type { UserEnv } from "../types"
+import { rank, teamParameters } from "../schemas/team"
+import type { TeamEnv } from "../types"
 import { generateCode } from "../utilities"
 
-const factory = createFactory<UserEnv>()
+const factory = createFactory<TeamEnv>()
 
 async function requireSession(
     database: D1Database,
-    id: string,
-    ownerId: string
+    { id, teamId }: { id: string; teamId: string }
 ) {
-    const session = await findOwnedSession(database, id, ownerId)
+    const session = await findTeamSession(database, id, teamId)
 
     if (!session) {
         throw new HTTPException(404, { message: "Session not found" })
@@ -33,10 +34,13 @@ async function requireSession(
 }
 
 export const create = factory.createHandlers(
+    validate("param", teamParameters),
     validate("json", createSessionBody),
+    requireRole("screensharer"),
     async (c) => {
         const session = await createSession(c.env.DB, {
-            ownerId: c.get("jwtPayload").sub,
+            teamId: c.req.valid("param").teamId,
+            createdBy: c.get("jwtPayload").sub,
             code: generateCode(),
             player: c.req.valid("json").player,
         })
@@ -46,11 +50,13 @@ export const create = factory.createHandlers(
 )
 
 export const list = factory.createHandlers(
+    validate("param", teamParameters),
     validate("query", listSessionsQuery),
+    requireRole("screensharer"),
     async (c) => {
         const sessions = await listSessions(
             c.env.DB,
-            c.get("jwtPayload").sub,
+            c.req.valid("param").teamId,
             c.req.valid("query")
         )
 
@@ -60,12 +66,9 @@ export const list = factory.createHandlers(
 
 export const retrieve = factory.createHandlers(
     validate("param", sessionParameters),
+    requireRole("screensharer"),
     async (c) => {
-        const session = await requireSession(
-            c.env.DB,
-            c.req.valid("param").id,
-            c.get("jwtPayload").sub
-        )
+        const session = await requireSession(c.env.DB, c.req.valid("param"))
 
         return c.json({ session })
     }
@@ -73,11 +76,11 @@ export const retrieve = factory.createHandlers(
 
 export const retrieveReport = factory.createHandlers(
     validate("param", sessionParameters),
+    requireRole("screensharer"),
     async (c) => {
         const { id, status } = await requireSession(
             c.env.DB,
-            c.req.valid("param").id,
-            c.get("jwtPayload").sub
+            c.req.valid("param")
         )
         const object =
             status === "complete" ? await findReport(c.env.BUCKET, id) : null
@@ -100,12 +103,19 @@ export const retrieveReport = factory.createHandlers(
 
 export const remove = factory.createHandlers(
     validate("param", sessionParameters),
+    requireRole("screensharer"),
     async (c) => {
-        const { id } = await requireSession(
+        const { id, created_by } = await requireSession(
             c.env.DB,
-            c.req.valid("param").id,
-            c.get("jwtPayload").sub
+            c.req.valid("param")
         )
+
+        if (
+            created_by !== c.get("jwtPayload").sub &&
+            rank(c.get("role")) < rank("admin")
+        ) {
+            throw new HTTPException(403, { message: "Forbidden" })
+        }
 
         await deleteSessions(c.env.DB, [id])
         await deleteReports(c.env.BUCKET, [id])

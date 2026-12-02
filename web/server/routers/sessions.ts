@@ -1,10 +1,8 @@
 import { Hono } from "hono"
 import * as sessions from "../controllers/sessions"
-import { authenticateUser } from "../middlewares/authentication"
-import type { UserEnv } from "../types"
+import type { TeamEnv } from "../types"
 
-export const sessionRouter = new Hono<UserEnv>()
-    .use(authenticateUser)
+export const sessionRouter = new Hono<TeamEnv>()
     .post("/", ...sessions.create)
     .get("/", ...sessions.list)
     .get("/:id", ...sessions.retrieve)
