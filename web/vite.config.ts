@@ -9,6 +9,7 @@ export default defineConfig({
     resolve: {
         alias: {
             "@": path.resolve(import.meta.dirname, "./src"),
+            "@schemas": path.resolve(import.meta.dirname, "./server/schemas"),
         },
         dedupe: ["react", "react-dom"],
     },
