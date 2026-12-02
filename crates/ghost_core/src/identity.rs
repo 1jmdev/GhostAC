@@ -1,10 +1,12 @@
 //! Pseudonymous device identifier and Minecraft accounts known to this machine.
 
-use std::{fs, path::PathBuf};
+use std::{fs, path::PathBuf, sync::LazyLock};
 
+use regex::bytes::Regex;
 use serde::Serialize;
 use serde_json::Value;
 use sha1::{Digest, Sha1};
+use walkdir::WalkDir;
 #[cfg(windows)]
 use winreg::{RegKey, enums::HKEY_LOCAL_MACHINE};
 
@@ -13,6 +15,29 @@ use crate::{paths, system::SystemSnapshot};
 /// Prefix that separates the device digest from other SHA-1 values of the same input.
 const DEVICE_DOMAIN: &str = "ghostac-device:";
 const MAXIMUM_ACCOUNTS: usize = 64;
+const MAXIMUM_FILE_SIZE: u64 = 4 * 1024 * 1024;
+const ACCOUNT_FILE_MARKERS: [&str; 7] = [
+    "account",
+    "profile",
+    "auth",
+    "credential",
+    "session",
+    "user",
+    "msa",
+];
+const EXCLUDED_FILE_MARKERS: [&str; 3] = ["usercache", "usernamecache", "user-agent"];
+const ACCOUNT_FILE_EXTENSIONS: [&str; 7] =
+    ["json", "txt", "properties", "cfg", "dat", "nbt", "toml"];
+
+/// Profile identifier followed or preceded by a profile name, in any text or binary encoding.
+static TEXT_ACCOUNT: LazyLock<[Regex; 2]> = LazyLock::new(|| {
+    let uuid = r"([0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12})";
+    let name = r"(?i:name|username|displayName|playerName|profileName)[^A-Za-z0-9_]{1,6}([A-Za-z0-9_]{2,16})";
+    [
+        Regex::new(&format!(r"(?s-u){uuid}.{{0,160}}?{name}")).unwrap(),
+        Regex::new(&format!(r"(?s-u){name}.{{0,160}}?{uuid}")).unwrap(),
+    ]
+});
 
 /// Minecraft account found in launcher files or in the launch arguments of a running game.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -59,15 +84,14 @@ pub fn active_account(system: &SystemSnapshot) -> Option<Account> {
 
 /// Accounts stored by known launchers, together with the account of every running game.
 pub fn accounts(system: &SystemSnapshot) -> Vec<Account> {
-    let mut accounts: Vec<Account> = account_files()
+    let mut files = account_files();
+    files.extend(discovered_files());
+    files.sort_unstable();
+    files.dedup();
+    let mut accounts: Vec<Account> = files
         .into_iter()
         .filter_map(|path| fs::read(path).ok())
-        .filter_map(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
-        .flat_map(|document| {
-            let mut found = Vec::new();
-            collect(&document, &mut found);
-            found
-        })
+        .flat_map(|bytes| extract(&bytes))
         .chain(active_account(system))
         .collect();
     accounts.sort_unstable();
@@ -154,6 +178,76 @@ fn account_files() -> Vec<PathBuf> {
         flatpak.join("org.jackhuang.hmcl/.hmcl/accounts.json"),
         flatpak.join("com.modrinth.ModrinthApp/data/ModrinthApp/accounts.json"),
     ]
+}
+
+/// Account-like files found by name beneath launcher and game roots, covering unlisted launchers.
+fn discovered_files() -> Vec<PathBuf> {
+    let home = paths::home();
+    let roots = [
+        (paths::data(), 4),
+        (dirs::data_local_dir().unwrap_or_default(), 4),
+        (dirs::config_dir().unwrap_or_default(), 3),
+        (home.join(".var/app"), 5),
+        (paths::minecraft(), 3),
+        (home.clone(), 3),
+    ];
+    roots
+        .into_iter()
+        .filter(|(root, _)| root.is_dir())
+        .flat_map(|(root, depth)| WalkDir::new(root).max_depth(depth).into_iter().flatten())
+        .filter(|entry| entry.file_type().is_file())
+        .filter(|entry| {
+            entry
+                .metadata()
+                .is_ok_and(|metadata| metadata.len() <= MAXIMUM_FILE_SIZE)
+        })
+        .filter(|entry| {
+            let path = entry.path().to_string_lossy().to_ascii_lowercase();
+            let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+            let extension = entry
+                .path()
+                .extension()
+                .map(|extension| extension.to_string_lossy().to_ascii_lowercase());
+            (path.contains("minecraft") || path.contains("launcher") || path.contains("client"))
+                && ACCOUNT_FILE_MARKERS
+                    .iter()
+                    .any(|marker| name.contains(marker))
+                && !EXCLUDED_FILE_MARKERS
+                    .iter()
+                    .any(|marker| name.contains(marker))
+                && extension
+                    .is_some_and(|extension| ACCOUNT_FILE_EXTENSIONS.contains(&extension.as_str()))
+        })
+        .map(|entry| entry.into_path())
+        .collect()
+}
+
+/// Accounts in one file: structured JSON when it parses, otherwise identifier and name pairs in raw bytes.
+fn extract(bytes: &[u8]) -> Vec<Account> {
+    let mut found = Vec::new();
+    match serde_json::from_slice::<Value>(bytes) {
+        Ok(document) => collect(&document, &mut found),
+        Err(_) => {
+            let [forward, backward] = &*TEXT_ACCOUNT;
+            let text = |captures: regex::bytes::Captures, uuid: usize, name: usize| {
+                Account::new(
+                    std::str::from_utf8(&captures[uuid]).ok()?,
+                    std::str::from_utf8(&captures[name]).ok()?,
+                )
+            };
+            found.extend(
+                forward
+                    .captures_iter(bytes)
+                    .filter_map(|captures| text(captures, 1, 2)),
+            );
+            found.extend(
+                backward
+                    .captures_iter(bytes)
+                    .filter_map(|captures| text(captures, 2, 1)),
+            );
+        }
+    }
+    found
 }
 
 /// Collects every object holding a profile identifier and name, whatever the launcher format.
