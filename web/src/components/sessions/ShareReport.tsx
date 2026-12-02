@@ -1,17 +1,33 @@
 import type { Session } from "@schemas/session"
 import { useMutation } from "@tanstack/react-query"
 import { CopyIcon, Share2Icon } from "lucide-react"
+import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import {
+    Select,
+    SelectItem,
+    SelectPopup,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select"
 import { toastManager } from "@/components/ui/toast"
-import { api } from "@/lib/api"
+import { api, type ShareLifetime } from "@/lib/api"
+import { formatTime } from "@/lib/presentation"
 import { queryClient } from "@/lib/query"
 
+const LIFETIMES: { value: ShareLifetime; label: string }[] = [
+    { value: "hour", label: "1 hour" },
+    { value: "day", label: "24 hours" },
+    { value: "week", label: "7 days" },
+]
+
 export function ShareReport({ session }: { session: Session }) {
+    const [lifetime, setLifetime] = useState<ShareLifetime>("day")
     const update = useMutation({
         mutationFn: (shared: boolean) =>
             shared
-                ? api.shareSession(session.team_id, session.id)
+                ? api.shareSession(session.team_id, session.id, lifetime)
                 : api.unshareSession(session.team_id, session.id),
         onSuccess: (data) =>
             queryClient.setQueryData(
@@ -38,24 +54,47 @@ export function ShareReport({ session }: { session: Session }) {
                     <h2 className="font-semibold">Public link</h2>
                     <p className="text-muted-foreground text-sm">
                         {session.share_token
-                            ? "Anyone with this link can read the report without logging in."
+                            ? `Anyone with this link can read the report without logging in until ${formatTime(session.share_expires_at ?? 0)}.`
                             : "Share the report with people outside the team, for example in an appeal."}
                     </p>
                 </div>
-                <Button
-                    loading={update.isPending}
-                    onClick={() => update.mutate(!session.share_token)}
-                    variant={session.share_token ? "outline" : "default"}
-                >
-                    {session.share_token ? (
-                        "Stop sharing"
-                    ) : (
-                        <>
-                            <Share2Icon />
-                            Create link
-                        </>
+                <div className="flex gap-2">
+                    {!session.share_token && (
+                        <Select
+                            items={LIFETIMES}
+                            onValueChange={(next) => next && setLifetime(next)}
+                            value={lifetime}
+                        >
+                            <SelectTrigger
+                                aria-label="Link lifetime"
+                                className="w-32"
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectPopup>
+                                {LIFETIMES.map(({ value, label }) => (
+                                    <SelectItem key={value} value={value}>
+                                        {label}
+                                    </SelectItem>
+                                ))}
+                            </SelectPopup>
+                        </Select>
                     )}
-                </Button>
+                    <Button
+                        loading={update.isPending}
+                        onClick={() => update.mutate(!session.share_token)}
+                        variant={session.share_token ? "outline" : "default"}
+                    >
+                        {session.share_token ? (
+                            "Stop sharing"
+                        ) : (
+                            <>
+                                <Share2Icon />
+                                Create link
+                            </>
+                        )}
+                    </Button>
+                </div>
             </div>
             {session.share_token && (
                 <div className="flex gap-2">

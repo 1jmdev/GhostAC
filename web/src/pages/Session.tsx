@@ -5,6 +5,7 @@ import { ErrorState, Loading, Message } from "@/components/layout/States"
 import { ReportView } from "@/components/report/ReportView"
 import { DeleteSession } from "@/components/sessions/DeleteSession"
 import { SessionBadge } from "@/components/sessions/SessionBadge"
+import { SessionNote } from "@/components/sessions/SessionNote"
 import { ShareLink } from "@/components/sessions/ShareLink"
 import { ShareReport } from "@/components/sessions/ShareReport"
 import { useTeam } from "@/components/teams/TeamLayout"
@@ -86,6 +87,7 @@ export function Session() {
                     title="This session expired"
                 />
             )}
+            <SessionNote key={session.note} session={session} />
             {session.status === "complete" && manageable && (
                 <ShareReport session={session} />
             )}
