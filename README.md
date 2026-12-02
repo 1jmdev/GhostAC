@@ -72,7 +72,8 @@ cargo run -p ghost_scanner      # run the scanner locally
 cd web
 cp .dev.vars.example .dev.vars  # fill in the Discord application and AUTH_SECRET
 bun install
-bun run dev                     # website and API on localhost
+bun run migrate:local           # create the local database
+bun run dev                     # website and API on localhost, local database and bucket
 bun run check                   # Biome lint and format check
 bun run build                   # type check and production build
 ```

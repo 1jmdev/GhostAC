@@ -9,6 +9,7 @@
         "deploy": "bun run build && wrangler deploy",
         "publish:rules": "bun scripts/build_rules.ts && wrangler r2 object put ghostac/rules/current.json --file dist/rules.json --content-type application/json --remote",
         "migrate": "wrangler d1 migrations apply DB --remote",
+        "migrate:local": "wrangler d1 migrations apply DB --local",
         "check": "biome check .",
         "format": "biome format --write .",
         "lint": "biome lint .",

@@ -25,16 +25,14 @@
     "r2_buckets": [
         {
             "bucket_name": "ghostac",
-            "binding": "BUCKET",
-            "remote": true
+            "binding": "BUCKET"
         }
     ],
     "d1_databases": [
         {
             "binding": "DB",
             "database_name": "ghostac",
-            "database_id": "84476312-2bde-4311-9e71-ce36eba20df1",
-            "remote": true
+            "database_id": "84476312-2bde-4311-9e71-ce36eba20df1"
         }
     ]
 }
