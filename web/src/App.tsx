@@ -7,6 +7,7 @@ import { queryClient } from "@/lib/query"
 import { Home } from "@/pages/Home"
 import { NotFound } from "@/pages/NotFound"
 import { Player } from "@/pages/Player"
+import { Privacy } from "@/pages/Privacy"
 import { Session } from "@/pages/Session"
 import { Sessions } from "@/pages/Sessions"
 
@@ -18,6 +19,7 @@ function App() {
                     <Routes>
                         <Route element={<Layout />}>
                             <Route path="/" element={<Home />} />
+                            <Route path="/privacy" element={<Privacy />} />
                             <Route path="/s/:code" element={<Player />} />
                             <Route element={<RequireUser />}>
                                 <Route
