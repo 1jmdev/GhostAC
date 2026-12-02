@@ -99,6 +99,9 @@ export function Members() {
             </section>
             {team.role !== "screensharer" && <Invitations />}
             <Settings />
+            {team.role === "owner" && data.members.length > 1 && (
+                <TransferOwnership members={data.members} />
+            )}
         </div>
     )
 }
@@ -398,6 +401,91 @@ function Settings() {
                     </AlertDialogPopup>
                 </AlertDialog>
             )}
+        </section>
+    )
+}
+
+function TransferOwnership({ members }: { members: Member[] }) {
+    const team = useTeam()
+    const candidates = members.filter((member) => member.role !== "owner")
+    const [userId, setUserId] = useState(candidates[0].id)
+    const transfer = useMutation({
+        mutationFn: () => api.transferOwnership(team.id, userId),
+        onSuccess: () =>
+            Promise.all(
+                [["team", team.id], ["members", team.id], ["teams"]].map(
+                    (queryKey) => queryClient.invalidateQueries({ queryKey })
+                )
+            ),
+        onError: failure("Could not transfer ownership"),
+    })
+    const recipient = candidates.find((member) => member.id === userId)
+
+    return (
+        <section className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1">
+                <h2 className="font-heading font-semibold text-xl tracking-tight">
+                    Transfer ownership
+                </h2>
+                <p className="text-muted-foreground text-sm">
+                    The new owner gets full control of the team. You become an
+                    admin.
+                </p>
+            </div>
+            <div className="flex max-w-md gap-2">
+                <Select
+                    items={candidates.map((member) => ({
+                        value: member.id,
+                        label: member.name,
+                    }))}
+                    onValueChange={(next) => next && setUserId(next)}
+                    value={userId}
+                >
+                    <SelectTrigger className="flex-1">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectPopup>
+                        {candidates.map((member) => (
+                            <SelectItem key={member.id} value={member.id}>
+                                {member.name}
+                            </SelectItem>
+                        ))}
+                    </SelectPopup>
+                </Select>
+                <AlertDialog>
+                    <AlertDialogTrigger
+                        render={<Button variant="destructive-outline" />}
+                    >
+                        Transfer
+                    </AlertDialogTrigger>
+                    <AlertDialogPopup>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>
+                                Make {recipient?.name} the owner?
+                            </AlertDialogTitle>
+                            <AlertDialogDescription>
+                                You become an admin and cannot undo this
+                                yourself. Only the new owner can give ownership
+                                back.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogClose
+                                render={<Button variant="ghost" />}
+                            >
+                                Cancel
+                            </AlertDialogClose>
+                            <Button
+                                loading={transfer.isPending}
+                                onClick={() => transfer.mutate()}
+                                variant="destructive"
+                            >
+                                Transfer ownership
+                            </Button>
+                        </AlertDialogFooter>
+                    </AlertDialogPopup>
+                </AlertDialog>
+            </div>
         </section>
     )
 }
