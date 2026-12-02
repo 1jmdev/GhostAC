@@ -68,7 +68,7 @@ pub fn is_volatile(path: &str) -> bool {
         .any(|fragment| normalized.contains(fragment))
 }
 
-/// Builds one finding listing `entries`, stamped with the latest entry time.
+/// Builds one finding listing the file paths in `entries`, stamped with the latest entry time.
 pub fn listing(
     severity: Severity,
     title: String,
@@ -76,9 +76,9 @@ pub fn listing(
 ) -> Option<Finding> {
     let mut finding = Finding::new(Module::Artifacts, severity, title);
     let mut latest = None;
-    for (detail, timestamp) in entries {
+    for (path, timestamp) in entries {
         latest = latest.max(Some(timestamp));
-        finding.push_evidence(Evidence::Text { detail });
+        finding.push_evidence(Evidence::file(path, Some(timestamp)));
     }
     latest.map(|timestamp| finding.with_timestamp(timestamp))
 }

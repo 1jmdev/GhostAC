@@ -9,7 +9,7 @@ use crate::{
     context::Context,
     finding::{Evidence, Finding, Severity},
     module::Module,
-    paths, system,
+    paths,
 };
 
 #[derive(Default)]
@@ -31,9 +31,7 @@ pub fn inspect(context: &Context) -> Vec<Finding> {
                 Severity::Low,
                 "USN journal could not be read",
             )
-            .with_evidence(Evidence::Text {
-                detail: error.to_string(),
-            }),
+            .with_evidence(Evidence::error(error)),
         ],
     }
 }
@@ -74,10 +72,7 @@ fn observe(context: &Context) -> Result<Observations, UsnError> {
         let location = resolver
             .resolve_path(&entry)
             .map_or_else(|| name.to_string(), |path| path.display().to_string());
-        let detail = (
-            format!("{location} — {}", system::format_time(timestamp)),
-            timestamp,
-        );
+        let detail = (location, timestamp);
 
         if let Some(client) = database.client_for_file_name(&name) {
             observations
@@ -142,7 +137,7 @@ fn summarize(observations: Observations) -> Vec<Finding> {
                     format!("File associated with {client} changed since boot"),
                 )
                 .with_client(client)
-                .with_evidence(Evidence::Text { detail })
+                .with_evidence(Evidence::file(detail, Some(timestamp)))
                 .with_timestamp(timestamp)
             }),
     );

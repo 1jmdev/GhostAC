@@ -155,6 +155,7 @@ pub fn now() -> u64 {
 }
 
 /// Formats Unix seconds as an RFC 3339 UTC timestamp.
+#[cfg(windows)]
 pub fn format_time(seconds: u64) -> String {
     Timestamp::from_second(seconds as i64)
         .map_or_else(|_| seconds.to_string(), |timestamp| timestamp.to_string())

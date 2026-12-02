@@ -36,6 +36,7 @@ pub fn assess(classes: &[String], path: &Path, target: &str) -> Vec<Finding> {
     let ratio = |count: usize| count as f32 / metrics.classes as f32;
     let evidence = |detail: String| Evidence::File {
         path: path.to_path_buf(),
+        timestamp: None,
         detail: Some(detail),
     };
     let mut findings = Vec::new();

@@ -51,10 +51,7 @@ fn inspect_prefetch() -> Vec<Finding> {
                 Severity::High,
                 format!("Prefetch folder holds only {} files", files.len()),
             )
-            .with_evidence(Evidence::File {
-                path: directory,
-                detail: None,
-            }),
+            .with_evidence(Evidence::file(directory, None)),
         );
     }
     let read_only: Vec<PathBuf> = files
@@ -74,7 +71,7 @@ fn inspect_prefetch() -> Vec<Finding> {
         );
         read_only
             .into_iter()
-            .for_each(|path| finding.push_evidence(Evidence::File { path, detail: None }));
+            .for_each(|path| finding.push_evidence(Evidence::file(path, None)));
         findings.push(finding);
     }
     findings
@@ -90,9 +87,7 @@ fn inspect_journal(context: &Context) -> Option<Finding> {
                 Severity::High,
                 format!("USN journal on {drive}: is unavailable"),
             )
-            .with_evidence(Evidence::Text {
-                detail: error.to_string(),
-            }),
+            .with_evidence(Evidence::error(error)),
         ),
         Ok(data) => {
             let created = system::filetime_to_unix(data.journal_id);
@@ -102,9 +97,6 @@ fn inspect_journal(context: &Context) -> Option<Finding> {
                     Severity::High,
                     format!("USN journal on {drive}: was recreated since boot"),
                 )
-                .with_evidence(Evidence::Text {
-                    detail: format!("Created {}", system::format_time(created)),
-                })
                 .with_timestamp(created)
             })
         }

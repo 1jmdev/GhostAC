@@ -36,8 +36,9 @@ fn inspect_hosts(context: &Context) -> Vec<Finding> {
         };
         for name in fields.filter(|name| !LOOPBACK_NAMES.contains(name)) {
             let lowercase = name.to_ascii_lowercase();
-            let evidence = Evidence::Text {
-                detail: format!("{address} {name}"),
+            let evidence = Evidence::Domain {
+                name: name.to_owned(),
+                address: Some(address.to_owned()),
             };
             if let Some(blocked) = database
                 .forensic_domains
@@ -94,8 +95,9 @@ fn inspect_cache(context: &Context) -> Vec<Finding> {
         let Some(client) = database.client_for_domain(domain) else {
             continue;
         };
-        let evidence = Evidence::Text {
-            detail: domain.trim_end_matches('.').to_owned(),
+        let evidence = Evidence::Domain {
+            name: domain.trim_end_matches('.').to_owned(),
+            address: None,
         };
         match findings
             .iter_mut()

@@ -161,8 +161,8 @@ impl Tally {
                 severity,
                 format!("{} cheat module names in {target}", module_names.len()),
             )
-            .with_evidence(Evidence::Text {
-                detail: module_names.join(", "),
+            .with_evidence(Evidence::Modules {
+                names: module_names.into_iter().map(str::to_owned).collect(),
             });
             module_evidence
                 .into_iter()
@@ -182,7 +182,7 @@ impl Tally {
 }
 
 fn matched(labels: &[String]) -> Evidence {
-    Evidence::Text {
-        detail: format!("Matched: {}", labels.join(", ")),
+    Evidence::Matches {
+        labels: labels.to_vec(),
     }
 }

@@ -138,6 +138,7 @@ fn walk(
             Some(RuleScope::Archive),
             |hit| Evidence::File {
                 path: path.to_path_buf(),
+                timestamp: None,
                 detail: Some(format!(
                     "{location}: {}",
                     excerpt(haystack, hit.start, hit.end)

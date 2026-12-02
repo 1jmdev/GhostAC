@@ -49,6 +49,7 @@ pub fn inspect(signatures: &Signatures, game_directory: &Path) -> Vec<Finding> {
                     if matches!(hit.subject, Subject::Client(_)) {
                         tally.record(&hit, || Evidence::File {
                             path: path.clone(),
+                            timestamp: None,
                             detail: Some(excerpt(line.as_bytes(), hit.start, hit.end)),
                         });
                     }

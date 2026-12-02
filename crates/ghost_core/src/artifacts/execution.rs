@@ -31,16 +31,7 @@ pub fn inspect(context: &Context, volumes: &[Volume]) -> Vec<Finding> {
     let mut user_folders = Vec::new();
 
     for execution in &executions {
-        let detail = || {
-            (
-                format!(
-                    "{} — {}",
-                    execution.path,
-                    system::format_time(execution.timestamp)
-                ),
-                execution.timestamp,
-            )
-        };
+        let detail = || (execution.path.clone(), execution.timestamp);
         if let Some(client) = database.client_for_file_name(&execution.path) {
             findings.push(
                 Finding::new(
@@ -49,7 +40,7 @@ pub fn inspect(context: &Context, volumes: &[Volume]) -> Vec<Finding> {
                     format!("{} executed according to BAM", client.name),
                 )
                 .with_client(&client.name)
-                .with_evidence(Evidence::Text { detail: detail().0 })
+                .with_evidence(Evidence::file(&execution.path, Some(execution.timestamp)))
                 .with_timestamp(execution.timestamp),
             );
         }

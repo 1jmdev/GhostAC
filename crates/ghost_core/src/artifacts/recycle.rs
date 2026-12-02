@@ -38,9 +38,7 @@ pub fn inspect(context: &Context) -> Vec<Finding> {
                     format!("File associated with {} in the recycle bin", client.name),
                 )
                 .with_client(&client.name)
-                .with_evidence(Evidence::Text {
-                    detail: deletion.path.clone(),
-                })
+                .with_evidence(Evidence::file(&deletion.path, Some(deletion.timestamp)))
                 .with_timestamp(deletion.timestamp),
             )
         })
@@ -49,16 +47,9 @@ pub fn inspect(context: &Context) -> Vec<Finding> {
     findings.extend(listing(
         Severity::Low,
         format!("{count} executables or archives deleted in the last 7 days"),
-        deletions.into_iter().map(|deletion| {
-            (
-                format!(
-                    "{} — {}",
-                    deletion.path,
-                    system::format_time(deletion.timestamp)
-                ),
-                deletion.timestamp,
-            )
-        }),
+        deletions
+            .into_iter()
+            .map(|deletion| (deletion.path, deletion.timestamp)),
     ));
     findings
 }

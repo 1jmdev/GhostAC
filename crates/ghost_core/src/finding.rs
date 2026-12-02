@@ -39,6 +39,7 @@ pub enum Evidence {
     File {
         path: PathBuf,
         detail: Option<String>,
+        timestamp: Option<u64>,
     },
     Memory {
         pid: u32,
@@ -59,9 +60,40 @@ pub enum Evidence {
         id: u32,
         record: String,
     },
-    Text {
-        detail: String,
+    Domain {
+        name: String,
+        address: Option<String>,
     },
+    /// Cheat module names identified in the target.
+    Modules {
+        names: Vec<String>,
+    },
+    /// Signature patterns that matched.
+    Matches {
+        labels: Vec<String>,
+    },
+    Line {
+        text: String,
+    },
+    Error {
+        message: String,
+    },
+}
+
+impl Evidence {
+    pub fn file(path: impl Into<PathBuf>, timestamp: Option<u64>) -> Self {
+        Self::File {
+            path: path.into(),
+            detail: None,
+            timestamp,
+        }
+    }
+
+    pub fn error(error: impl ToString) -> Self {
+        Self::Error {
+            message: error.to_string(),
+        }
+    }
 }
 
 /// A detection or observation reported to the operator.
@@ -71,7 +103,7 @@ pub enum Evidence {
 ///
 /// let finding = Finding::new(Module::Mods, Severity::High, "Cheat client in mod")
 ///     .with_client("Meteor Client")
-///     .with_evidence(Evidence::Text { detail: "meteor.jar".into() });
+///     .with_evidence(Evidence::file("meteor.jar", None));
 /// assert_eq!(finding.client.as_deref(), Some("Meteor Client"));
 /// ```
 #[derive(Clone, Debug, Serialize)]

@@ -39,10 +39,7 @@ pub fn analyze(context: &Context, path: &Path) -> Vec<Finding> {
                 format!("File name {name} matches {}", client.name),
             )
             .with_client(&client.name)
-            .with_evidence(Evidence::File {
-                path: path.to_path_buf(),
-                detail: None,
-            }),
+            .with_evidence(Evidence::file(path.to_path_buf(), None)),
         );
     }
 
@@ -63,6 +60,7 @@ pub fn analyze(context: &Context, path: &Path) -> Vec<Finding> {
         .record(&mut tally, &bytes, Some(RuleScope::Binary), |hit| {
             Evidence::File {
                 path: path.to_path_buf(),
+                timestamp: None,
                 detail: Some(excerpt(&bytes, hit.start, hit.end)),
             }
         });

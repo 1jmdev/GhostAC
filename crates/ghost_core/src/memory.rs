@@ -91,9 +91,7 @@ fn inspect_process(
                     Severity::Low,
                     format!("Memory of {target} is not readable"),
                 )
-                .with_evidence(Evidence::Text {
-                    detail: error.to_string(),
-                }),
+                .with_evidence(Evidence::error(error)),
             ]);
         }
     };
@@ -248,12 +246,9 @@ fn inspect_modules(
             foreign.len()
         ),
     );
-    foreign.iter().for_each(|module| {
-        listing.push_evidence(Evidence::File {
-            path: module.clone(),
-            detail: None,
-        })
-    });
+    foreign
+        .iter()
+        .for_each(|module| listing.push_evidence(Evidence::file(module, None)));
     let mut findings = vec![listing];
     findings.extend(
         foreign

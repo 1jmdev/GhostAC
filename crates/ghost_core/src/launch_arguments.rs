@@ -137,6 +137,7 @@ fn inspect_process(context: &Context, process: &ProcessRecord) -> Vec<Finding> {
             )
             .with_evidence(Evidence::File {
                 path: attach_file,
+                timestamp: None,
                 detail: Some("Runtime agent injection uses this mechanism".to_owned()),
             }),
         );
@@ -154,7 +155,7 @@ fn inspect_process(context: &Context, process: &ProcessRecord) -> Vec<Finding> {
         );
         foreign
             .into_iter()
-            .for_each(|path| finding.push_evidence(Evidence::File { path, detail: None }));
+            .for_each(|path| finding.push_evidence(Evidence::file(path, None)));
         findings.push(finding);
     }
     findings

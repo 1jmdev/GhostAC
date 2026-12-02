@@ -61,13 +61,10 @@ fn inspect_history(context: &Context, path: &Path, text: &str) -> Vec<Finding> {
             severity,
             format!("Shell history contains \"{command}\" ({})", lines.len()),
         )
-        .with_evidence(Evidence::File {
-            path: path.to_path_buf(),
-            detail: None,
-        });
+        .with_evidence(Evidence::file(path.to_path_buf(), None));
         lines.into_iter().for_each(|line| {
-            finding.push_evidence(Evidence::Text {
-                detail: line.to_owned(),
+            finding.push_evidence(Evidence::Line {
+                text: line.to_owned(),
             })
         });
         findings.push(finding);
@@ -77,6 +74,7 @@ fn inspect_history(context: &Context, path: &Path, text: &str) -> Vec<Finding> {
         if matches!(hit.subject, Subject::Client(_)) {
             tally.record(&hit, || Evidence::File {
                 path: path.to_path_buf(),
+                timestamp: None,
                 detail: Some(excerpt(text.as_bytes(), hit.start, hit.end)),
             });
         }
@@ -112,13 +110,11 @@ fn inspect_recent(context: &Context, path: &Path) -> Vec<Finding> {
                     format!("Recently used file associated with {}", client.name),
                 )
                 .with_client(&client.name)
-                .with_evidence(Evidence::Text {
-                    detail: decoded.clone(),
-                }),
+                .with_evidence(Evidence::file(&decoded, None)),
             );
         }
         if !Path::new(&decoded).exists() {
-            missing.push(Evidence::Text { detail: decoded });
+            missing.push(Evidence::file(decoded, None));
         }
     }
     if !missing.is_empty() {

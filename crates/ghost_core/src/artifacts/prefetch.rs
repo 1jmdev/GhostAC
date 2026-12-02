@@ -58,9 +58,7 @@ pub fn inspect(context: &Context, volumes: &[Volume]) -> Vec<Finding> {
         for file in entry.metrics.iter().map(|metric| &metric.file) {
             context.signatures.clients.scan(file.as_bytes(), |hit| {
                 if matches!(hit.subject, Subject::Client(_)) {
-                    tally.record(&hit, || Evidence::Text {
-                        detail: file.clone(),
-                    });
+                    tally.record(&hit, || Evidence::file(file, None));
                 }
             });
         }
@@ -93,11 +91,7 @@ pub fn inspect(context: &Context, volumes: &[Volume]) -> Vec<Finding> {
             && let Some(resolved) = platform::resolve(volumes, image)
             && !resolved.exists()
         {
-            vanished.push(stamp(format!(
-                "{} — last run {}",
-                resolved.display(),
-                system::format_time(last_run)
-            )));
+            vanished.push(stamp(resolved.display().to_string()));
         }
         if JAVA_EXECUTABLES.contains(&entry.name.as_str()) {
             for jar in entry

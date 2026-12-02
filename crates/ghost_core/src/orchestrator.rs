@@ -102,9 +102,7 @@ pub fn run(signatures: &Signatures, observer: &dyn Observer) -> Result<Report> {
                     Severity::Informational,
                     format!("{} could not complete", module.label()),
                 )
-                .with_evidence(Evidence::Text {
-                    detail: error.to_string(),
-                }),
+                .with_evidence(Evidence::error(error)),
             ),
         }
         context.report(module, 1.0, "Complete");

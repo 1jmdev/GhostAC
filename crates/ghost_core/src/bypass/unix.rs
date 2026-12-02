@@ -40,7 +40,7 @@ pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
                     Severity::High,
                     "Shell history is redirected to /dev/null",
                 )
-                .with_evidence(Evidence::File { path, detail: None }),
+                .with_evidence(Evidence::file(path, None)),
             );
         } else if metadata.len() == 0 {
             findings.push(
@@ -49,7 +49,7 @@ pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
                     Severity::Medium,
                     "Shell history file is empty",
                 )
-                .with_evidence(Evidence::File { path, detail: None }),
+                .with_evidence(Evidence::file(path, None)),
             );
         }
     }
@@ -65,6 +65,7 @@ pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
             )
             .with_evidence(Evidence::File {
                 path: GLOBAL_PRELOAD.into(),
+                timestamp: None,
                 detail: Some(preload.trim().to_owned()),
             }),
         );

@@ -96,9 +96,7 @@ pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
                 Severity::Informational,
                 "Modrinth verification unavailable",
             )
-            .with_evidence(Evidence::Text {
-                detail: error.to_string(),
-            }),
+            .with_evidence(Evidence::error(error)),
         );
         HashSet::new()
     });
@@ -125,24 +123,19 @@ pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
             .collect::<Vec<_>>(),
     );
 
-    findings.push(
-        Finding::new(
-            Module::Mods,
-            Severity::Informational,
-            format!(
-                "{} archives inspected, {} published on Modrinth",
-                candidates.len(),
-                published.len()
-            ),
-        )
-        .with_evidence(Evidence::Text {
-            detail: directories
-                .iter()
-                .map(|directory| directory.display().to_string())
-                .collect::<Vec<_>>()
-                .join("\n"),
-        }),
+    let mut summary = Finding::new(
+        Module::Mods,
+        Severity::Informational,
+        format!(
+            "{} archives inspected, {} published on Modrinth",
+            candidates.len(),
+            published.len()
+        ),
     );
+    directories
+        .iter()
+        .for_each(|directory| summary.push_evidence(Evidence::file(directory, None)));
+    findings.push(summary);
     findings.extend(
         directories
             .iter()
@@ -161,6 +154,7 @@ fn assess(context: &Context, candidate: &Candidate, published: bool) -> Vec<Find
         .into_owned();
     let file_evidence = |detail: Option<String>| Evidence::File {
         path: path.clone(),
+        timestamp: None,
         detail,
     };
     let mut findings = Vec::new();
@@ -289,10 +283,7 @@ fn modified_during_session(context: &Context, directory: &Path) -> Option<Findin
             Severity::Medium,
             "Mods folder changed while the game was running",
         )
-        .with_evidence(Evidence::File {
-            path: directory.to_path_buf(),
-            detail: None,
-        })
+        .with_evidence(Evidence::file(directory.to_path_buf(), None))
         .with_timestamp(modified)
     })
 }
