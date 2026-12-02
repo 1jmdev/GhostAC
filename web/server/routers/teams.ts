@@ -2,6 +2,7 @@ import { Hono } from "hono"
 import * as teams from "../controllers/teams"
 import { authenticateUser } from "../middlewares/authentication"
 import type { UserEnv } from "../types"
+import { teamBillingRouter } from "./billing"
 import { sessionRouter } from "./sessions"
 
 export const teamRouter = new Hono<UserEnv>()
@@ -19,6 +20,7 @@ export const teamRouter = new Hono<UserEnv>()
     .post("/:teamId/invitations", ...teams.invite)
     .delete("/:teamId/invitations/:code", ...teams.revoke)
     .route("/:teamId/sessions", sessionRouter)
+    .route("/:teamId/billing", teamBillingRouter)
 
 export const joinRouter = new Hono<UserEnv>()
     .use(authenticateUser)

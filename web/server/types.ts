@@ -6,9 +6,12 @@ import type { Role } from "./schemas/team"
 export type Bindings = {
     DB: D1Database
     BUCKET: R2Bucket
+    KV: KVNamespace
     DISCORD_CLIENT_ID: string
     DISCORD_CLIENT_SECRET: string
     AUTH_SECRET: string
+    STRIPE_SECRET_KEY: string
+    STRIPE_WEBHOOK_SECRET: string
 }
 
 export type AppEnv = {

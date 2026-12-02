@@ -1,6 +1,7 @@
 import { Hono } from "hono"
 import type { AppEnv } from "../types"
 import { authRouter } from "./auth"
+import { billingRouter } from "./billing"
 import { downloadRouter } from "./download"
 import { invitationRouter } from "./invitations"
 import { scanRouter } from "./scans"
@@ -16,3 +17,4 @@ export const router = new Hono<AppEnv>()
     .route("/download", downloadRouter)
     .route("/scan", scanRouter)
     .route("/shared", sharedRouter)
+    .route("/billing", billingRouter)

@@ -34,6 +34,7 @@ import {
     teamInvitationParameters,
     teamParameters,
 } from "../schemas/team"
+import { closeBilling } from "../services/billing"
 import type { TeamEnv, UserEnv } from "../types"
 import { requireUpgrade, sqlLimit } from "../utilities"
 
@@ -100,6 +101,7 @@ export const remove = teamFactory.createHandlers(
             await deleteReports(c.env.BUCKET, ids)
         }
 
+        await closeBilling(c.env, teamId)
         await deleteTeam(c.env.DB, teamId)
 
         return c.body(null, 204)
