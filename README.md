@@ -33,15 +33,56 @@ hashes of mods to Modrinth. User names in paths and access tokens are removed be
 leaves the computer. A report is visible only to the person who requested it and is deleted after
 about 7 days. The scanner installs nothing; delete the file to remove it.
 
-## Deployment
+## Website
+
+| Page | Contents |
+| --- | --- |
+| `/` | Landing page and scan code entry |
+| `/s/:code` | Scan page for the player: requester, download, collected data |
+| `/sessions` | Staff dashboard, requires Discord login |
+| `/faq` | Player questions |
+| `/privacy` | Privacy policy |
+| `/terms` | Terms of use |
+
+The contact address and revision date of the legal pages are in `web/src/lib/legal.ts`.
+
+## Development
+
+Requirements: Rust stable and [Bun](https://bun.sh).
+
+```sh
+cargo test --workspace          # engine and rule tests
+cargo run -p ghost_scanner      # run the scanner locally
+
+cd web
+cp .dev.vars.example .dev.vars  # fill in the Discord application and AUTH_SECRET
+bun install
+bun run dev                     # website and API on localhost
+bun run check                   # Biome lint and format check
+bun run build                   # type check and production build
+```
+
+Rules are TOML files in `rules`; `bun scripts/build_rules.ts` compiles them to `web/dist/rules.json`.
+
+## Releases and deployment
+
+No GitHub Actions run on ordinary pushes or pull requests. Everything runs on a version tag:
+
+1. Raise `version` in the root `Cargo.toml` and commit.
+2. Tag and push: `git tag v0.3.3 && git push origin v0.3.3`. The tag must match the version.
+3. **Release** builds the scanner for Windows and Linux, uploads both to the website and attaches
+   them with `SHA256SUMS` to the GitHub release.
+4. **Deploy** validates the rules, checks and builds the website, applies D1 migrations, deploys
+   the Worker and publishes the rules.
+
+Deploy can also be started by hand from the Actions tab.
+
+First-time setup:
 
 1. Add the repository secrets `CLOUDFLARE_API_TOKEN` (Workers Scripts, D1, R2 and Workers Routes
    edit permissions) and `CLOUDFLARE_ACCOUNT_ID`.
 2. In `web`, set `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` and `AUTH_SECRET` with
    `bunx wrangler secret put`.
-3. A push to `main` that changes `web` or `rules` deploys the website and the rules.
-4. A `v*` tag that matches the version in `Cargo.toml` builds the scanner for Windows and
-   Linux and publishes both to the website and the GitHub release.
 
 ## License
 
