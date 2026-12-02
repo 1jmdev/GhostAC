@@ -4,6 +4,7 @@ import { authRouter } from "./auth"
 import { downloadRouter } from "./download"
 import { invitationRouter } from "./invitations"
 import { scanRouter } from "./scans"
+import { sharedRouter } from "./shared"
 import { joinRouter, teamRouter } from "./teams"
 
 export const router = new Hono<AppEnv>()
@@ -14,3 +15,4 @@ export const router = new Hono<AppEnv>()
     .route("/invitations", invitationRouter)
     .route("/download", downloadRouter)
     .route("/scan", scanRouter)
+    .route("/shared", sharedRouter)

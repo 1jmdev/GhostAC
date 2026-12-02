@@ -20,6 +20,14 @@ export const session = z.object({
     created_at: z.number(),
     started_at: z.number().nullable(),
     finished_at: z.number().nullable(),
+    share_token: z.string().nullable(),
+})
+
+export const sharedSession = session.omit({
+    team_id: true,
+    created_by: true,
+    code: true,
+    share_token: true,
 })
 
 export const createSessionBody = z.object({
@@ -36,4 +44,9 @@ export const sessionParameters = z.object({
     id: z.nanoid(),
 })
 
+export const shareParameters = z.object({
+    token: z.string().regex(/^[\w-]{32}$/),
+})
+
 export type Session = z.infer<typeof session>
+export type SharedSession = z.infer<typeof sharedSession>

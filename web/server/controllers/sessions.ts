@@ -1,3 +1,4 @@
+import type { Context } from "hono"
 import { createFactory } from "hono/factory"
 import { HTTPException } from "hono/http-exception"
 import { requireRole } from "../middlewares/authentication"
@@ -8,15 +9,17 @@ import {
     deleteSessions,
     findTeamSession,
     listSessions,
+    setShareToken,
 } from "../repositories/sessions"
 import {
     createSessionBody,
     listSessionsQuery,
+    type Session,
     sessionParameters,
 } from "../schemas/session"
 import { rank, teamParameters } from "../schemas/team"
 import type { TeamEnv } from "../types"
-import { generateCode } from "../utilities"
+import { generateCode, generateToken } from "../utilities"
 
 const factory = createFactory<TeamEnv>()
 
@@ -82,40 +85,76 @@ export const retrieveReport = factory.createHandlers(
             c.env.DB,
             c.req.valid("param")
         )
-        const object =
-            status === "complete" ? await findReport(c.env.BUCKET, id) : null
 
-        if (!object) {
-            throw new HTTPException(404, { message: "Report not found" })
-        }
-
-        // Manual encoding prevents the stored gzip bytes from being compressed again.
-        return new Response(object.body, {
-            encodeBody: "manual",
-            headers: {
-                "Content-Type": "application/json",
-                "Content-Encoding": "gzip",
-                "Cache-Control": "private, no-store",
-            },
-        })
+        return reportResponse(c.env.BUCKET, id, status)
     }
 )
+
+export async function reportResponse(
+    bucket: R2Bucket,
+    id: string,
+    status: Session["status"]
+) {
+    const object = status === "complete" ? await findReport(bucket, id) : null
+
+    if (!object) {
+        throw new HTTPException(404, { message: "Report not found" })
+    }
+
+    // Manual encoding prevents the stored gzip bytes from being compressed again.
+    return new Response(object.body, {
+        encodeBody: "manual",
+        headers: {
+            "Content-Type": "application/json",
+            "Content-Encoding": "gzip",
+            "Cache-Control": "private, no-store",
+        },
+    })
+}
+
+async function requireManagedSession(
+    c: Context<TeamEnv>,
+    parameters: { id: string; teamId: string }
+) {
+    const session = await requireSession(c.env.DB, parameters)
+
+    if (
+        session.created_by !== c.get("jwtPayload").sub &&
+        rank(c.get("role")) < rank("admin")
+    ) {
+        throw new HTTPException(403, { message: "Forbidden" })
+    }
+
+    return session
+}
+
+const updateSharing = (generate: () => string | null) =>
+    factory.createHandlers(
+        validate("param", sessionParameters),
+        requireRole("screensharer"),
+        async (c) => {
+            const { id } = await requireManagedSession(c, c.req.valid("param"))
+            const session = await setShareToken(c.env.DB, id, generate())
+
+            if (!session) {
+                throw new HTTPException(409, {
+                    message: "Only complete sessions can be shared",
+                })
+            }
+
+            return c.json({ session })
+        }
+    )
+
+export const share = updateSharing(generateToken)
+
+export const unshare = updateSharing(() => null)
 
 export const remove = factory.createHandlers(
     validate("param", sessionParameters),
     requireRole("screensharer"),
     async (c) => {
-        const { id, created_by } = await requireSession(
-            c.env.DB,
-            c.req.valid("param")
-        )
-
-        if (
-            created_by !== c.get("jwtPayload").sub &&
-            rank(c.get("role")) < rank("admin")
-        ) {
-            throw new HTTPException(403, { message: "Forbidden" })
-        }
+        const { id } = await requireManagedSession(c, c.req.valid("param"))
 
         await deleteSessions(c.env.DB, [id])
         await deleteReports(c.env.BUCKET, [id])

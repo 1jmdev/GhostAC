@@ -25,7 +25,8 @@ const COLUMNS = `
     rules_version,
     created_at,
     started_at,
-    finished_at
+    finished_at,
+    share_token
 `
 
 export async function createSession(
@@ -104,6 +105,37 @@ export const findInvitation = (database: D1Database, code: string) =>
             team: string
             player: string | null
         }>()
+
+export async function setShareToken(
+    database: D1Database,
+    id: string,
+    token: string | null
+) {
+    const row = await database
+        .prepare(
+            `UPDATE sessions
+            SET share_token = ?
+            WHERE id = ? AND status = 'complete'
+            RETURNING ${COLUMNS}`
+        )
+        .bind(token, id)
+        .first()
+
+    return session.nullable().parse(row)
+}
+
+export async function findSharedSession(database: D1Database, token: string) {
+    const row = await database
+        .prepare(
+            `SELECT ${COLUMNS}
+            FROM sessions
+            WHERE share_token = ? AND status = 'complete'`
+        )
+        .bind(token)
+        .first()
+
+    return session.nullable().parse(row)
+}
 
 export async function findRunningSession(
     database: D1Database,
