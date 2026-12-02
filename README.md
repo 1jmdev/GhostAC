@@ -52,9 +52,9 @@ about 7 days. The scanner installs nothing; delete the file to remove it.
 | `/` | Landing page and scan code entry |
 | `/s/:code` | Scan page for the player: requester, download, collected data |
 | `/teams` | Team list, requires Discord login |
-| `/teams/:id` | Team sessions; `/teams/:id/members` for members, invitations and settings |
+| `/teams/:id` | Team sessions with search and filters, staff notes on each session; `/teams/:id/members` for members, invitations and settings |
 | `/join/:code` | Accept a team invitation |
-| `/r/:token` | Public report, shared from a session by its requester or a team admin |
+| `/r/:token` | Public report link, valid for 1 hour, 24 hours or 7 days, created by the requester or a team admin |
 | `/faq` | Player questions |
 | `/privacy` | Privacy policy |
 | `/terms` | Terms of use |

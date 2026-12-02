@@ -84,8 +84,10 @@ export function Privacy() {
                 <li>
                     <strong>Sessions:</strong> the player name entered by staff,
                     the staff member and team that requested it, the scan code,
-                    scan status, verdict, timestamps and the scanner and rule
-                    versions.
+                    scan status, verdict, timestamps, the scanner and rule
+                    versions, and notes staff write about the decision taken.
+                    Notes are visible to the team only and are deleted with the
+                    session.
                 </li>
                 <li>
                     <strong>Connection data:</strong> your IP address and
@@ -122,8 +124,8 @@ export function Privacy() {
                     who requested the scan, or a team admin, can create a long,
                     unguessable link to the report, for example for an appeal.
                     Anyone who has that link can read the report without logging
-                    in, until the link is revoked or the report is deleted after
-                    7 days.
+                    in until the link expires (after 1 hour, 24 hours or 7 days,
+                    as chosen by staff), is revoked, or the report is deleted.
                 </li>
                 <li>
                     <strong>Cloudflare, Inc.</strong> hosts the website and
