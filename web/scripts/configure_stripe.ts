@@ -29,26 +29,37 @@ const portalProducts: Stripe.BillingPortal.ConfigurationCreateParams.Features.Su
 
 for (const plan of paidPlan.options) {
     const { label, prices } = PLANS[plan]
-    const product =
-        products.data.find(({ metadata }) => metadata.plan === plan) ??
-        (await stripe.products.create({
-            name: `GhostAC ${label}`,
-            tax_code: TAX_CODE,
-            metadata: { plan },
-        }))
+    const { data: existing } = await stripe.prices.list({
+        lookup_keys: billingInterval.options.map((interval) =>
+            priceLookupKey(plan, interval)
+        ),
+        active: true,
+    })
+    // Existing prices decide the product, so a renamed product is never duplicated.
+    const productId =
+        existing.map(({ product }) => String(product))[0] ??
+        products.data.find(({ metadata }) => metadata.plan === plan)?.id ??
+        (
+            await stripe.products.create({
+                name: `GhostAC ${label}`,
+                tax_code: TAX_CODE,
+                metadata: { plan },
+            })
+        ).id
     const productPrices: string[] = []
 
     for (const interval of billingInterval.options) {
         const lookupKey = priceLookupKey(plan, interval)
         const amount = prices[interval] * 100
-        const { data } = await stripe.prices.list({
-            lookup_keys: [lookupKey],
-            active: true,
-        })
         const price =
-            data.find(({ unit_amount }) => unit_amount === amount) ??
+            existing.find(
+                (candidate) =>
+                    candidate.lookup_key === lookupKey &&
+                    candidate.unit_amount === amount &&
+                    candidate.product === productId
+            ) ??
             (await stripe.prices.create({
-                product: product.id,
+                product: productId,
                 currency: "usd",
                 unit_amount: amount,
                 recurring: { interval },
@@ -60,7 +71,7 @@ for (const plan of paidPlan.options) {
         console.log(`${lookupKey}: ${price.id}`)
     }
 
-    portalProducts.push({ product: product.id, prices: productPrices })
+    portalProducts.push({ product: productId, prices: productPrices })
 }
 
 const features: Stripe.BillingPortal.ConfigurationCreateParams.Features = {
