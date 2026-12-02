@@ -73,7 +73,15 @@ export function Player() {
                 </ul>
                 <p className="text-muted-foreground">
                     The report is visible only to {invitation.requested_by} and
-                    is deleted about 7 days after the link was created.
+                    is deleted about 7 days after the link was created. Read the{" "}
+                    <Link className="text-foreground underline" to="/privacy">
+                        privacy policy
+                    </Link>{" "}
+                    and the{" "}
+                    <Link className="text-foreground underline" to="/faq">
+                        player FAQ
+                    </Link>
+                    .
                 </p>
             </section>
         </div>
