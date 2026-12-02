@@ -26,7 +26,7 @@ const QUESTIONS = [
     },
     {
         question: "What does it look at?",
-        answer: "Running processes, the memory and launch arguments of Minecraft, your mods, programs you ran recently, network entries for cheat sites and signs that logs were cleared. Only things that match a detection rule go into the report, together with your computer name and system version.",
+        answer: "Running processes, the memory and launch arguments of Minecraft, your mods, programs you ran recently, network entries for cheat sites and signs that logs were cleared. Only things that match a detection rule go into the report, together with your computer name, system version, a hashed device identifier and the names of Minecraft accounts saved in your launchers.",
     },
     {
         question: "Can staff see my personal files, passwords or screen?",
@@ -34,7 +34,11 @@ const QUESTIONS = [
     },
     {
         question: "Who can see my report and for how long?",
-        answer: "The staff team of the server that asked for the scan. Staff can also create a private link to the report, for example to show it during an appeal; anyone with that link can read it until it expires or is revoked. The report is deleted automatically 7 days after the link was created.",
+        answer: "The staff team of the server that asked for the scan. Staff can also create a private link to the report, for example to show it during an appeal; anyone with that link can read it until it expires or is revoked. The report is deleted automatically after the team's retention period, between 3 days and 1 year depending on its plan, unless staff pin it as evidence.",
+    },
+    {
+        question: "Why are my other Minecraft accounts collected?",
+        answer: "Server staff on a paid plan see which accounts were used on the same computer, so a banned player cannot simply return on another account. The device identifier is a one-way hash: the server cannot recover your hardware or Windows ID from it, and it is only compared within the team that scanned you.",
     },
     {
         question: "Do I have to agree?",

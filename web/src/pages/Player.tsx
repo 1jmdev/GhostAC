@@ -10,6 +10,7 @@ const COLLECTED = [
     "Mods, executable files and traces of recently used programs",
     "Network activity related to known cheats",
     "Computer name, system version and start time",
+    "A hashed device identifier and Minecraft account names saved by launchers",
 ]
 
 export function Player() {
@@ -74,8 +75,8 @@ export function Player() {
                 </ul>
                 <p className="text-muted-foreground">
                     The report is visible only to the staff team of{" "}
-                    {invitation.team} and is deleted about 7 days after the link
-                    was created. Read the{" "}
+                    {invitation.team} and is deleted after the team's retention
+                    period, between 3 days and 1 year. Read the{" "}
                     <Link className="text-foreground underline" to="/privacy">
                         privacy policy
                     </Link>{" "}

@@ -1,6 +1,8 @@
+import type { BillingInterval } from "@schemas/plan"
 import { ArrowRightIcon } from "lucide-react"
 import { type FormEvent, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
+import { IntervalToggle, PlanCards } from "@/components/billing/PlanCards"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useUser } from "@/hooks/use-user"
@@ -48,6 +50,7 @@ const PREVIEW = [
 export function Home() {
     const { data: user } = useUser()
     const [code, setCode] = useState("")
+    const [interval, setInterval] = useState<BillingInterval>("year")
     const navigate = useNavigate()
 
     const openCode = (event: FormEvent) => {
@@ -67,8 +70,8 @@ export function Home() {
                     </h1>
                     <p className="max-w-md text-balance text-lg text-muted-foreground">
                         Send the player a link, let them run the scanner, and
-                        read clear findings in your browser. Free, open source,
-                        and deleted after 7 days.
+                        read clear findings in your browser. Free and open
+                        source, with paid plans for teams that need history.
                     </p>
                     <div className="flex flex-wrap gap-3">
                         {user ? (
@@ -199,6 +202,37 @@ export function Home() {
                 </div>
             </section>
 
+            <section className="flex flex-col gap-10">
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                    <div className="flex flex-col gap-2">
+                        <h2 className="font-heading font-semibold text-2xl tracking-tight">
+                            Pricing
+                        </h2>
+                        <p className="text-muted-foreground">
+                            Detection is the same on every plan. Paid plans add
+                            history, evidence and alt detection.
+                        </p>
+                    </div>
+                    <IntervalToggle onChange={setInterval} value={interval} />
+                </div>
+                <PlanCards
+                    action={() => (
+                        <Button
+                            render={
+                                <Link
+                                    reloadDocument={!user}
+                                    to={user ? "/teams" : LOGIN_URL}
+                                />
+                            }
+                            variant="outline"
+                        >
+                            Get started
+                        </Button>
+                    )}
+                    interval={interval}
+                />
+            </section>
+
             <section className="grid gap-6 border-t pt-12 sm:grid-cols-[1fr_2fr]">
                 <h2 className="font-heading font-semibold text-2xl tracking-tight">
                     Private by design
@@ -208,7 +242,7 @@ export function Home() {
                         The scanner asks before it does anything. User names and
                         access tokens are removed before the report leaves the
                         computer, only the server's staff team can read it, and
-                        it is deleted after 7 days.
+                        it is deleted when the team's retention period ends.
                     </p>
                     <Link
                         className="inline-flex items-center gap-1.5 text-foreground text-sm underline-offset-4 hover:underline"

@@ -66,6 +66,15 @@ export function Privacy() {
                     <strong>Network:</strong> DNS cache and hosts file entries
                     for known cheat domains.
                 </li>
+                <li>
+                    <strong>Device and accounts:</strong> a one-way hash of the
+                    operating system installation identifier, and the UUIDs and
+                    names of Minecraft accounts saved by launchers or used by
+                    the running game. Teams on a paid plan use them to keep a
+                    profile per player and to show accounts that were used on
+                    the same computer. They are never shared between teams and
+                    are not included in public report links.
+                </li>
             </ul>
             <p>
                 Only items that match a detection rule are included, not a full
@@ -125,7 +134,8 @@ export function Privacy() {
                     unguessable link to the report, for example for an appeal.
                     Anyone who has that link can read the report without logging
                     in until the link expires (after 1 hour, 24 hours or 7 days,
-                    as chosen by staff), is revoked, or the report is deleted.
+                    or never on paid plans, as chosen by staff), is revoked, or
+                    the report is deleted.
                 </li>
                 <li>
                     <strong>Cloudflare, Inc.</strong> hosts the website and
@@ -140,6 +150,12 @@ export function Privacy() {
                     the files, file names or anything else about you.
                 </li>
                 <li>
+                    <strong>Stripe and Link</strong> process payments for teams
+                    on a paid plan, acting as merchant of record. They receive
+                    the billing details staff enter at checkout, never data
+                    about scanned players.
+                </li>
+                <li>
                     <strong>Discord</strong> handles staff login. Players do not
                     need a Discord account.
                 </li>
@@ -148,13 +164,19 @@ export function Privacy() {
 
             <h2>How long it is kept</h2>
             <p>
-                Sessions and reports are deleted automatically{" "}
-                <strong>7 days</strong> after the scan link was created. A link
-                that is not used expires after 30 minutes. Deleting a team
-                deletes all its sessions and reports immediately. Team
-                invitation links expire after 7 days. Staff accounts are kept
-                until the staff member asks for deletion. Cloudflare keeps
-                connection logs for a short time according to its own policy.
+                Sessions and reports are deleted automatically after the
+                retention period of the team that requested the scan:{" "}
+                <strong>3 days</strong> on the free plan and{" "}
+                <strong>1 year</strong> on paid plans. Staff on a paid plan can
+                pin a session as evidence, which keeps it until they unpin or
+                delete it, or the team leaves its paid plan. Player profiles and
+                the accounts seen on a device are kept until the team is deleted
+                or you ask for their deletion. A link that is not used expires
+                after 30 minutes. Deleting a team deletes all its sessions and
+                reports immediately. Team invitation links expire after 7 days.
+                Staff accounts are kept until the staff member asks for
+                deletion. Cloudflare keeps connection logs for a short time
+                according to its own policy.
             </p>
             <p>
                 The scanner installs nothing and keeps nothing on your computer.
@@ -168,7 +190,7 @@ export function Privacy() {
                 portable format and to withdraw consent at any time.
             </p>
             <p>
-                To have a report deleted before the 7 days pass, email{" "}
+                To have a report or player profile deleted early, email{" "}
                 <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> with
                 your scan code and the approximate time of the scan. Staff can
                 also delete sessions directly in the dashboard. We answer within

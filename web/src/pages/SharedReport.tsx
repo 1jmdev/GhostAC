@@ -20,7 +20,7 @@ export function SharedReport() {
     if (hasStatus(error, 400) || hasStatus(error, 404)) {
         return (
             <Message
-                description="The link is wrong, sharing was stopped, or the report was deleted after 7 days."
+                description="The link is wrong, sharing was stopped, or the report was deleted."
                 title="This report is not available"
             />
         )
