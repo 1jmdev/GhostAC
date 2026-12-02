@@ -4,6 +4,7 @@ import { Layout } from "@/components/layout/Layout"
 import { RequireUser } from "@/components/layout/RequireUser"
 import { ToastProvider } from "@/components/ui/toast"
 import { queryClient } from "@/lib/query"
+import { Faq } from "@/pages/Faq"
 import { Home } from "@/pages/Home"
 import { NotFound } from "@/pages/NotFound"
 import { Player } from "@/pages/Player"
@@ -20,6 +21,7 @@ function App() {
                     <Routes>
                         <Route element={<Layout />}>
                             <Route path="/" element={<Home />} />
+                            <Route path="/faq" element={<Faq />} />
                             <Route path="/privacy" element={<Privacy />} />
                             <Route path="/terms" element={<Terms />} />
                             <Route path="/s/:code" element={<Player />} />
