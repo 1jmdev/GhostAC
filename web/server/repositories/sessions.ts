@@ -1,7 +1,7 @@
 import { nanoid } from "nanoid"
 import { CODE_LIFETIME, TOKEN_LIFETIME } from "../constants"
 import { PLANS } from "../schemas/plan"
-import type { FindingCounts, Report, SessionVerdict } from "../schemas/report"
+import type { FindingCounts, Host, SessionVerdict } from "../schemas/report"
 import { session } from "../schemas/session"
 import { now } from "../utilities"
 
@@ -79,6 +79,7 @@ export async function listSessions(
         search?: string
         verdict?: string
         requester?: string
+        player?: string
     }
 ) {
     const { results } = await database
@@ -89,14 +90,16 @@ export async function listSessions(
                 AND (?2 IS NULL OR player LIKE '%' || ?2 || '%')
                 AND (?3 IS NULL OR verdict = ?3)
                 AND (?4 IS NULL OR created_by = ?4)
+                AND (?5 IS NULL OR player_id = ?5)
             ORDER BY created_at DESC, id
-            LIMIT ?5 OFFSET ?6`
+            LIMIT ?6 OFFSET ?7`
         )
         .bind(
             teamId,
             filters.search || null,
             filters.verdict ?? null,
             filters.requester ?? null,
+            filters.player ?? null,
             filters.limit,
             filters.offset
         )
@@ -258,7 +261,7 @@ export async function completeSession(
     database: D1Database,
     id: string,
     verdict: SessionVerdict,
-    host: Report["host"],
+    host: Host,
     findingCounts: FindingCounts
 ) {
     const { meta } = await database

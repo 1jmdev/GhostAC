@@ -3,6 +3,7 @@ import type { Context } from "hono"
 import { createFactory } from "hono/factory"
 import { HTTPException } from "hono/http-exception"
 import { requireRole } from "../middlewares/authentication"
+import { requireFeature } from "../middlewares/plans"
 import { validate } from "../middlewares/validation"
 import { deleteReports, findReport } from "../repositories/reports"
 import {
@@ -218,11 +219,8 @@ export const pin = factory.createHandlers(
     validate("param", sessionParameters),
     validate("json", pinBody),
     requireRole("screensharer"),
+    requireFeature("pinning"),
     async (c) => {
-        if (!PLANS[c.get("plan")].pinning) {
-            requireUpgrade("Pinning sessions requires a paid plan")
-        }
-
         const { id } = await requireManagedSession(c, c.req.valid("param"))
         const session = await updateRetained(
             c.env.DB,

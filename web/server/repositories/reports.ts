@@ -1,6 +1,10 @@
 const reportKey = (id: string) => `reports/${id}.json.gz`
 
-export const saveReport = (bucket: R2Bucket, id: string, bytes: ArrayBuffer) =>
+export const saveReport = (
+    bucket: R2Bucket,
+    id: string,
+    bytes: ArrayBuffer | Uint8Array
+) =>
     bucket.put(reportKey(id), bytes, {
         httpMetadata: {
             contentType: "application/json",

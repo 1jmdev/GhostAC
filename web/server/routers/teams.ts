@@ -3,6 +3,7 @@ import * as teams from "../controllers/teams"
 import { authenticateUser } from "../middlewares/authentication"
 import type { UserEnv } from "../types"
 import { teamBillingRouter } from "./billing"
+import { playerRouter } from "./players"
 import { sessionRouter } from "./sessions"
 
 export const teamRouter = new Hono<UserEnv>()
@@ -21,6 +22,7 @@ export const teamRouter = new Hono<UserEnv>()
     .delete("/:teamId/invitations/:code", ...teams.revoke)
     .route("/:teamId/sessions", sessionRouter)
     .route("/:teamId/billing", teamBillingRouter)
+    .route("/:teamId/players", playerRouter)
 
 export const joinRouter = new Hono<UserEnv>()
     .use(authenticateUser)

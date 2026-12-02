@@ -49,6 +49,7 @@ export const listSessionsQuery = z.object({
     search: z.string().trim().max(32).optional(),
     verdict: sessionVerdict.optional(),
     requester: z.string().regex(/^\d+$/).optional(),
+    player: z.nanoid().optional(),
 })
 
 export const noteBody = z.object({

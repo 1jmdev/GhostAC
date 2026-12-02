@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { account } from "./player"
 
 export const severity = z.enum([
     "informational",
@@ -102,17 +103,25 @@ export const host = z.object({
     game_processes: unsigned,
 })
 
+// Identity fields are absent in reports from scanners before 0.5.
+const identifiedHost = host.extend({
+    device: z.string().max(64).nullish(),
+    player: account.nullish(),
+    accounts: z.array(account).max(64).default([]),
+})
+
 export const findingCounts = z.partialRecord(severity, z.number())
 
 export const report = z.object({
     verdict,
-    host,
+    host: identifiedHost,
     modules: z.array(inspectionModule),
     started: unsigned,
     finished: unsigned,
     findings: z.array(finding),
 })
 
+export type Host = z.infer<typeof host>
 export type FindingCounts = z.infer<typeof findingCounts>
 export type Severity = z.infer<typeof severity>
 export type InspectionModule = z.infer<typeof inspectionModule>

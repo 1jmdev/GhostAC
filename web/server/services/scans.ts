@@ -1,18 +1,22 @@
-import { gunzipSync } from "node:zlib"
+import { gunzipSync, gzipSync } from "node:zlib"
 import { countBy } from "es-toolkit"
 import { HTTPException } from "hono/http-exception"
 import { MAXIMUM_REPORT, RULES_KEY } from "../constants"
+import { recordIdentity } from "../repositories/players"
 import { deleteReports, saveReport } from "../repositories/reports"
 import {
     completeSession,
     findTeamSession,
     startSession,
 } from "../repositories/sessions"
+import { findPlan } from "../repositories/teams"
+import { PLANS } from "../schemas/plan"
+import type { Account } from "../schemas/player"
 import { inspectionModule, type Report, report } from "../schemas/report"
 import { rules } from "../schemas/rules"
 import type { Session } from "../schemas/session"
 import type { Bindings } from "../types"
-import { generateToken, hashToken } from "../utilities"
+import { generateToken, hashDevice, hashToken } from "../utilities"
 
 export async function startScan(
     env: Bindings,
@@ -46,18 +50,36 @@ export async function submitReport(
     bytes: ArrayBuffer
 ) {
     const content = parseReport(bytes)
+    const { device, player, accounts, ...summary } = content.host
 
-    await saveReport(env.BUCKET, session.id, bytes)
+    // Device and account identifiers stay out of reports, which can be shared publicly.
+    await saveReport(
+        env.BUCKET,
+        session.id,
+        gzipSync(JSON.stringify({ ...content, host: { ...summary, player } }))
+    )
 
     if (
         await completeSession(
             env.DB,
             session.id,
             assessVerdict(content),
-            content.host,
+            summary,
             countBy(content.findings, ({ severity }) => severity)
         )
     ) {
+        if (PLANS[await findPlan(env.DB, session.team_id)].players) {
+            await recordIdentity(env.DB, {
+                teamId: session.team_id,
+                sessionId: session.id,
+                deviceHash: device
+                    ? await hashDevice(env.AUTH_SECRET, device)
+                    : null,
+                player: identifyPlayer(session.player, player, accounts),
+                accounts,
+            })
+        }
+
         return
     }
 
@@ -68,6 +90,18 @@ export async function submitReport(
 
     throw new HTTPException(409, { message: "Session is no longer running" })
 }
+
+// The running game identifies the player best; otherwise the requested name or the only account.
+const identifyPlayer = (
+    requested: string | null,
+    active: Account | null | undefined,
+    accounts: Account[]
+) =>
+    active ??
+    accounts.find(
+        ({ name }) => name.toLowerCase() === requested?.toLowerCase()
+    ) ??
+    (accounts.length === 1 ? accounts[0] : null)
 
 function parseReport(bytes: ArrayBuffer) {
     try {
