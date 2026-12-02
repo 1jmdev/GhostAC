@@ -67,9 +67,12 @@ impl ProcessRecord {
     pub fn argument(&self, flag: &str) -> Option<&str> {
         self.command
             .iter()
-            .position(|argument| argument == flag)
-            .and_then(|index| self.command.get(index + 1))
-            .map(String::as_str)
+            .enumerate()
+            .find_map(|(index, argument)| match argument.strip_prefix(flag) {
+                Some("") => self.command.get(index + 1).map(String::as_str),
+                Some(value) => value.strip_prefix('='),
+                None => None,
+            })
     }
 
     pub fn variable(&self, name: &str) -> Option<&str> {

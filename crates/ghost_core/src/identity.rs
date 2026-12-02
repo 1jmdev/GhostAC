@@ -80,10 +80,19 @@ pub fn device() -> Option<String> {
         .map(|identifier| sha1_hex(format!("{DEVICE_DOMAIN}{identifier}").as_bytes()))
 }
 
-/// Account of the first running game, taken from its `--uuid` and `--username` arguments.
+/// Account of the first running game, taken from its identity arguments or system properties.
 pub fn active_account(system: &SystemSnapshot) -> Option<Account> {
     system.game_processes().find_map(|process| {
-        Account::new(process.argument("--uuid")?, process.argument("--username")?)
+        let value = |flags: &[&str]| flags.iter().find_map(|flag| process.argument(flag));
+        Account::new(
+            value(&["--uuid", "-Dminecraft.uuid", "-Dplayer.uuid", "-Duuid"])?,
+            value(&[
+                "--username",
+                "-Dminecraft.username",
+                "-Dplayer.name",
+                "-Dusername",
+            ])?,
+        )
     })
 }
 
