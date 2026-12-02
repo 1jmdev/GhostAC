@@ -5,6 +5,7 @@ import { RequireUser } from "@/components/layout/RequireUser"
 import { TeamLayout } from "@/components/teams/TeamLayout"
 import { ToastProvider } from "@/components/ui/toast"
 import { queryClient } from "@/lib/query"
+import { Billing } from "@/pages/Billing"
 import { Faq } from "@/pages/Faq"
 import { Home } from "@/pages/Home"
 import { Join } from "@/pages/Join"
@@ -45,6 +46,10 @@ function App() {
                                     <Route
                                         path="members"
                                         element={<Members />}
+                                    />
+                                    <Route
+                                        path="billing"
+                                        element={<Billing />}
                                     />
                                     <Route
                                         path="sessions/:id"

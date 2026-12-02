@@ -53,6 +53,7 @@ export function TeamLayout() {
                     {[
                         { to: "", label: "Sessions" },
                         { to: "members", label: "Members" },
+                        { to: "billing", label: "Billing" },
                     ].map(({ to, label }) => (
                         <NavLink
                             className="border-transparent border-b-2 pb-2.5 text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:text-foreground"
