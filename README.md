@@ -41,7 +41,8 @@ invitation link, valid for 7 days, and every member sees all of the team's sessi
 
 The scanner asks for consent before it scans. It sends the report to the website and the SHA-1
 hashes of mods to Modrinth. User names in paths and access tokens are removed before the report
-leaves the computer. A report is visible only to the team that requested it and is deleted after
+leaves the computer. A report is visible to the team that requested it, and to anyone with its public link if staff
+share it. It is deleted after
 about 7 days. The scanner installs nothing; delete the file to remove it.
 
 ## Website
@@ -53,6 +54,7 @@ about 7 days. The scanner installs nothing; delete the file to remove it.
 | `/teams` | Team list, requires Discord login |
 | `/teams/:id` | Team sessions; `/teams/:id/members` for members, invitations and settings |
 | `/join/:code` | Accept a team invitation |
+| `/r/:token` | Public report, shared from a session by its requester or a team admin |
 | `/faq` | Player questions |
 | `/privacy` | Privacy policy |
 | `/terms` | Terms of use |

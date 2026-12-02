@@ -34,7 +34,7 @@ const QUESTIONS = [
     },
     {
         question: "Who can see my report and for how long?",
-        answer: "Only the staff team of the server that asked for the scan. The report is deleted automatically 7 days after the link was created.",
+        answer: "The staff team of the server that asked for the scan. Staff can also create a private link to the report, for example to show it during an appeal; anyone with that link can read it until it is revoked. The report is deleted automatically 7 days after the link was created.",
     },
     {
         question: "Do I have to agree?",

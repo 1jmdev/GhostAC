@@ -115,8 +115,15 @@ export function Privacy() {
                 <li>
                     <strong>The server's staff team.</strong> The report can be
                     opened by the members of the team that requested the scan:
-                    its owner, admins and screensharers. Nobody else can open
-                    it.
+                    its owner, admins and screensharers.
+                </li>
+                <li>
+                    <strong>People with a public link.</strong> The staff member
+                    who requested the scan, or a team admin, can create a long,
+                    unguessable link to the report, for example for an appeal.
+                    Anyone who has that link can read the report without logging
+                    in, until the link is revoked or the report is deleted after
+                    7 days.
                 </li>
                 <li>
                     <strong>Cloudflare, Inc.</strong> hosts the website and
