@@ -207,8 +207,8 @@ export function Home() {
                     <p>
                         The scanner asks before it does anything. User names and
                         access tokens are removed before the report leaves the
-                        computer, only the person who asked can read it, and it
-                        is deleted after 7 days.
+                        computer, only the server's staff team can read it, and
+                        it is deleted after 7 days.
                     </p>
                     <Link
                         className="inline-flex items-center gap-1.5 text-foreground text-sm underline-offset-4 hover:underline"

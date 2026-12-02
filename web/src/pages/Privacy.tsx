@@ -19,10 +19,10 @@ export function Privacy() {
                 any question or request about your data.
             </p>
             <p>
-                The server staff member who sent you the scan link decides why
-                they want the report and what they do with the result, for
-                example banning or clearing a player. For those decisions they
-                are responsible themselves.
+                The staff team of the server that sent you the scan link decides
+                why it wants the report and what it does with the result, for
+                example banning or clearing a player. For those decisions the
+                server is responsible itself.
             </p>
 
             <h2>What the scanner collects</h2>
@@ -78,12 +78,14 @@ export function Privacy() {
             <ul>
                 <li>
                     <strong>Staff accounts:</strong> your Discord ID, user name
-                    and avatar when you log in with Discord, and a login cookie.
+                    and avatar when you log in with Discord, a login cookie, and
+                    the teams you belong to with your role in each.
                 </li>
                 <li>
                     <strong>Sessions:</strong> the player name entered by staff,
-                    the scan code, scan status, verdict, timestamps and the
-                    scanner and rule versions.
+                    the staff member and team that requested it, the scan code,
+                    scan status, verdict, timestamps and the scanner and rule
+                    versions.
                 </li>
                 <li>
                     <strong>Connection data:</strong> your IP address and
@@ -111,8 +113,10 @@ export function Privacy() {
             <h2>Who receives the data</h2>
             <ul>
                 <li>
-                    <strong>The staff member who asked for the scan.</strong>{" "}
-                    Only they can open the report.
+                    <strong>The server's staff team.</strong> The report can be
+                    opened by the members of the team that requested the scan:
+                    its owner, admins and screensharers. Nobody else can open
+                    it.
                 </li>
                 <li>
                     <strong>Cloudflare, Inc.</strong> hosts the website and
@@ -137,8 +141,10 @@ export function Privacy() {
             <p>
                 Sessions and reports are deleted automatically{" "}
                 <strong>7 days</strong> after the scan link was created. A link
-                that is not used expires after 30 minutes. Staff accounts are
-                kept until the staff member asks for deletion. Cloudflare keeps
+                that is not used expires after 30 minutes. Deleting a team
+                deletes all its sessions and reports immediately. Team
+                invitation links expire after 7 days. Staff accounts are kept
+                until the staff member asks for deletion. Cloudflare keeps
                 connection logs for a short time according to its own policy.
             </p>
             <p>
@@ -156,8 +162,8 @@ export function Privacy() {
                 To have a report deleted before the 7 days pass, email{" "}
                 <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> with
                 your scan code and the approximate time of the scan. Staff can
-                also delete any of their sessions directly in the dashboard. We
-                answer within 30 days, usually much sooner.
+                also delete sessions directly in the dashboard. We answer within
+                30 days, usually much sooner.
             </p>
             <p>
                 You can also file a complaint with the data protection authority

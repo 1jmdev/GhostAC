@@ -2,7 +2,18 @@
 
 Free and open-source Minecraft screenshare (SS) tool. Staff create a session at
 [ghostac.1jm.dev](https://ghostac.1jm.dev) and send the player a link. The player runs the scanner,
-and staff read the report on the website.
+and the server's staff team reads the report on the website.
+
+## Teams
+
+Sessions belong to a team, usually the staff of one server. Staff join a team through an
+invitation link, valid for 7 days, and every member sees all of the team's sessions.
+
+| Role | Permissions |
+| --- | --- |
+| Owner | Everything, including deleting the team and appointing admins. One per team. |
+| Admin | Rename the team, create invitation links, manage screensharers, delete any session |
+| Screensharer | Create sessions, read all team reports, delete own sessions |
 
 ## What it checks
 
@@ -30,7 +41,7 @@ and staff read the report on the website.
 
 The scanner asks for consent before it scans. It sends the report to the website and the SHA-1
 hashes of mods to Modrinth. User names in paths and access tokens are removed before the report
-leaves the computer. A report is visible only to the person who requested it and is deleted after
+leaves the computer. A report is visible only to the team that requested it and is deleted after
 about 7 days. The scanner installs nothing; delete the file to remove it.
 
 ## Website
@@ -39,7 +50,9 @@ about 7 days. The scanner installs nothing; delete the file to remove it.
 | --- | --- |
 | `/` | Landing page and scan code entry |
 | `/s/:code` | Scan page for the player: requester, download, collected data |
-| `/sessions` | Staff dashboard, requires Discord login |
+| `/teams` | Team list, requires Discord login |
+| `/teams/:id` | Team sessions; `/teams/:id/members` for members, invitations and settings |
+| `/join/:code` | Accept a team invitation |
 | `/faq` | Player questions |
 | `/privacy` | Privacy policy |
 | `/terms` | Terms of use |
