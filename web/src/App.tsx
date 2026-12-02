@@ -10,6 +10,7 @@ import { Player } from "@/pages/Player"
 import { Privacy } from "@/pages/Privacy"
 import { Session } from "@/pages/Session"
 import { Sessions } from "@/pages/Sessions"
+import { Terms } from "@/pages/Terms"
 
 function App() {
     return (
@@ -20,6 +21,7 @@ function App() {
                         <Route element={<Layout />}>
                             <Route path="/" element={<Home />} />
                             <Route path="/privacy" element={<Privacy />} />
+                            <Route path="/terms" element={<Terms />} />
                             <Route path="/s/:code" element={<Player />} />
                             <Route element={<RequireUser />}>
                                 <Route
