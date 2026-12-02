@@ -11,7 +11,7 @@ invitation link, valid for 7 days, and every member sees all of the team's sessi
 
 | Role | Permissions |
 | --- | --- |
-| Owner | Everything, including deleting the team and appointing admins. One per team. |
+| Owner | Everything, including deleting the team, appointing admins and transferring ownership. One per team. |
 | Admin | Rename the team, create invitation links, manage screensharers, delete any session |
 | Screensharer | Create sessions, read all team reports, delete own sessions |
 
