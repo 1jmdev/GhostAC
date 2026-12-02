@@ -1,53 +1,47 @@
 {
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "ghostac",
-	"main": "server/index.ts",
-	"compatibility_date": "2026-05-25",
-	"compatibility_flags": [
-		"nodejs_compat"
-	],
-	"assets": {
-		"directory": "./dist/client",
-		"not_found_handling": "single-page-application",
-		"run_worker_first": [
-			"/api/*"
-		]
-	},
-	"observability": {
-		"enabled": true
-	},
-	"workers_dev": false,
-	"routes": [
-		{
-			"pattern": "ghostac.1jm.dev",
-			"custom_domain": true
-		}
-	],
-	"triggers": {
-		"crons": [
-			"0 * * * *"
-		]
-	},
-	"r2_buckets": [
-		{
-			"bucket_name": "ghostac",
-			"binding": "BUCKET",
-			"remote": true
-		}
-	],
-	"d1_databases": [
-		{
-			"binding": "DB",
-			"database_name": "ghostac",
-			"database_id": "84476312-2bde-4311-9e71-ce36eba20df1",
-			"remote": true
-		}
-	],
-	"kv_namespaces": [
-		{
-			"binding": "KV",
-			"id": "170df421888440a1a260d108e9a97361",
-			"remote": true
-		}
-	]
+    "$schema": "node_modules/wrangler/config-schema.json",
+    "name": "ghostac",
+    "main": "server/index.ts",
+    "compatibility_date": "2026-05-25",
+    "compatibility_flags": ["nodejs_compat"],
+    "assets": {
+        "directory": "./dist/client",
+        "not_found_handling": "single-page-application",
+        "run_worker_first": ["/api/*"]
+    },
+    "observability": {
+        "enabled": true
+    },
+    "workers_dev": false,
+    "routes": [
+        {
+            "pattern": "ghostac.1jm.dev",
+            "custom_domain": true
+        }
+    ],
+    "triggers": {
+        "crons": ["0 * * * *"]
+    },
+    "r2_buckets": [
+        {
+            "bucket_name": "ghostac",
+            "binding": "BUCKET",
+            "remote": true
+        }
+    ],
+    "d1_databases": [
+        {
+            "binding": "DB",
+            "database_name": "ghostac",
+            "database_id": "84476312-2bde-4311-9e71-ce36eba20df1",
+            "remote": true
+        }
+    ],
+    "kv_namespaces": [
+        {
+            "binding": "KV",
+            "id": "170df421888440a1a260d108e9a97361",
+            "remote": true
+        }
+    ]
 }
