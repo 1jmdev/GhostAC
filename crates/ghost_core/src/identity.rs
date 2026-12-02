@@ -260,7 +260,7 @@ fn discovered_files() -> Vec<PathBuf> {
 fn extract(bytes: &[u8]) -> Vec<Account> {
     let mut found = Vec::new();
     match serde_json::from_slice::<Value>(bytes) {
-        Ok(document) => collect(&document, &mut found),
+        Ok(document) => collect(&document, None, &mut found),
         Err(_) => {
             let [forward, backward] = &*TEXT_ACCOUNT;
             let text = |captures: regex::bytes::Captures, uuid: usize, name: usize| {
@@ -284,8 +284,8 @@ fn extract(bytes: &[u8]) -> Vec<Account> {
     found
 }
 
-/// Collects every object holding a profile identifier and name, whatever the launcher format.
-fn collect(value: &Value, found: &mut Vec<Account>) {
+/// Collects every object holding a profile identifier, as a field or as its map key, and a name.
+fn collect(value: &Value, key: Option<&str>, found: &mut Vec<Account>) {
     match value {
         Value::Object(fields) => {
             let uuid = [
@@ -298,7 +298,8 @@ fn collect(value: &Value, found: &mut Vec<Account>) {
                 "UUID",
             ]
             .iter()
-            .find_map(|key| fields.get(*key)?.as_str());
+            .find_map(|key| fields.get(*key)?.as_str())
+            .or(key);
             let name = [
                 "name",
                 "username",
@@ -316,9 +317,11 @@ fn collect(value: &Value, found: &mut Vec<Account>) {
             {
                 found.push(account);
             }
-            fields.values().for_each(|value| collect(value, found));
+            fields
+                .iter()
+                .for_each(|(key, value)| collect(value, Some(key), found));
         }
-        Value::Array(items) => items.iter().for_each(|value| collect(value, found)),
+        Value::Array(items) => items.iter().for_each(|value| collect(value, None, found)),
         _ => {}
     }
 }

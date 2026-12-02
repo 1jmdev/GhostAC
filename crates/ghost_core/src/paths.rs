@@ -63,6 +63,7 @@ pub fn game_directories(system: &SystemSnapshot) -> Vec<PathBuf> {
         data.join("MultiMC").join("instances"),
         data.join("multimc").join("instances"),
         data.join("ATLauncher").join("instances"),
+        data.join("PandoraLauncher").join("instances"),
         data.join("ModrinthApp").join("profiles"),
         data.join("com.modrinth.theseus").join("profiles"),
         home.join("curseforge").join("minecraft").join("Instances"),
