@@ -6,6 +6,7 @@ import { ReportView } from "@/components/report/ReportView"
 import { DeleteSession } from "@/components/sessions/DeleteSession"
 import { SessionBadge } from "@/components/sessions/SessionBadge"
 import { ShareLink } from "@/components/sessions/ShareLink"
+import { ShareReport } from "@/components/sessions/ShareReport"
 import { useTeam } from "@/components/teams/TeamLayout"
 import { useUser } from "@/hooks/use-user"
 import { api, hasStatus } from "@/lib/api"
@@ -36,6 +37,8 @@ export function Session() {
     }
 
     const { session } = data
+    const manageable =
+        team.role !== "screensharer" || session.created_by === user?.id
 
     return (
         <div className="flex flex-1 flex-col gap-6">
@@ -59,8 +62,7 @@ export function Session() {
                         {session.created_by_name}
                     </p>
                 </div>
-                {(team.role !== "screensharer" ||
-                    session.created_by === user?.id) && (
+                {manageable && (
                     <DeleteSession id={session.id} teamId={team.id} />
                 )}
             </div>
@@ -84,7 +86,15 @@ export function Session() {
                     title="This session expired"
                 />
             )}
-            {session.status === "complete" && <ReportView session={session} />}
+            {session.status === "complete" && manageable && (
+                <ShareReport session={session} />
+            )}
+            {session.status === "complete" && (
+                <ReportView
+                    path={`teams/${team.id}/sessions/${session.id}/report`}
+                    session={session}
+                />
+            )}
         </div>
     )
 }

@@ -1,8 +1,8 @@
-import type { Session } from "@schemas/session"
+import type { SharedSession } from "@schemas/session"
 import { Badge } from "@/components/ui/badge"
 import { presentSession } from "@/lib/presentation"
 
-export function SessionBadge({ session }: { session: Session }) {
+export function SessionBadge({ session }: { session: SharedSession }) {
     const { label, variant } = presentSession(session)
 
     return (

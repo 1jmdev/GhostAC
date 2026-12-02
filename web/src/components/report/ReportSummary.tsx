@@ -1,5 +1,5 @@
 import type { Report } from "@schemas/report"
-import type { Session } from "@schemas/session"
+import type { SharedSession } from "@schemas/session"
 import { formatTime, SEVERITIES, SEVERITY_LEVELS } from "@/lib/presentation"
 
 export function ReportSummary({
@@ -7,7 +7,7 @@ export function ReportSummary({
     session,
 }: {
     report: Report
-    session: Session
+    session: SharedSession
 }) {
     const details = {
         Computer: report.host.host,

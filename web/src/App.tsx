@@ -14,6 +14,7 @@ import { Player } from "@/pages/Player"
 import { Privacy } from "@/pages/Privacy"
 import { Session } from "@/pages/Session"
 import { Sessions } from "@/pages/Sessions"
+import { SharedReport } from "@/pages/SharedReport"
 import { Teams } from "@/pages/Teams"
 import { Terms } from "@/pages/Terms"
 
@@ -30,6 +31,10 @@ function App() {
                             <Route path="/terms" element={<Terms />} />
                             <Route path="/s/:code" element={<Player />} />
                             <Route path="/join/:code" element={<Join />} />
+                            <Route
+                                path="/r/:token"
+                                element={<SharedReport />}
+                            />
                             <Route element={<RequireUser />}>
                                 <Route path="/teams" element={<Teams />} />
                                 <Route

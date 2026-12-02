@@ -3,7 +3,7 @@ import type {
     SessionVerdict,
     Severity,
 } from "@schemas/report"
-import type { Session } from "@schemas/session"
+import type { SharedSession } from "@schemas/session"
 import { format, formatDistanceToNow, fromUnixTime } from "date-fns"
 import type { BadgeProps } from "@/components/ui/badge"
 
@@ -37,17 +37,17 @@ export const VERDICTS: Record<SessionVerdict, Presentation> = {
     incomplete: { label: "Incomplete", variant: "warning" },
 }
 
-const STATUSES: Record<Session["status"], Presentation> = {
+const STATUSES: Record<SharedSession["status"], Presentation> = {
     waiting: { label: "Waiting", variant: "secondary" },
     running: { label: "Scanning", variant: "info" },
     complete: { label: "Complete", variant: "success" },
     expired: { label: "Expired", variant: "outline" },
 }
 
-export const presentSession = ({ status, verdict }: Session) =>
+export const presentSession = ({ status, verdict }: SharedSession) =>
     verdict ? VERDICTS[verdict] : STATUSES[status]
 
-export const isActive = ({ status }: Session) =>
+export const isActive = ({ status }: SharedSession) =>
     status === "waiting" || status === "running"
 
 export const formatTime = (timestamp: number) =>

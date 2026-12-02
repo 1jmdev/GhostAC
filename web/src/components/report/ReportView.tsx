@@ -1,4 +1,4 @@
-import type { Session } from "@schemas/session"
+import type { SharedSession } from "@schemas/session"
 import { useQuery } from "@tanstack/react-query"
 import { TriangleAlertIcon } from "lucide-react"
 import { ErrorState, Loading } from "@/components/layout/States"
@@ -7,14 +7,20 @@ import { ReportSummary } from "@/components/report/ReportSummary"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { api } from "@/lib/api"
 
-export function ReportView({ session }: { session: Session }) {
+export function ReportView({
+    session,
+    path,
+}: {
+    session: SharedSession
+    path: string
+}) {
     const {
         data: report,
         isPending,
         refetch,
     } = useQuery({
-        queryKey: ["report", session.id],
-        queryFn: () => api.report(session),
+        queryKey: ["report", path],
+        queryFn: () => api.report(path),
         staleTime: Number.POSITIVE_INFINITY,
     })
 

@@ -1,6 +1,6 @@
 import type { Platform } from "@schemas/code"
 import type { Report } from "@schemas/report"
-import type { Session } from "@schemas/session"
+import type { Session, SharedSession } from "@schemas/session"
 import type { Member, Role, Team, TeamInvitation } from "@schemas/team"
 import ky, { isHTTPError } from "ky"
 
@@ -74,10 +74,18 @@ export const api = {
         client
             .get(`teams/${teamId}/sessions/${id}`)
             .json<{ session: Session }>(),
-    report: ({ team_id, id }: Session) =>
+    report: (path: string) =>
+        client.get(path, { timeout: 60_000 }).json<Report>(),
+    shareSession: (teamId: string, id: string) =>
         client
-            .get(`teams/${team_id}/sessions/${id}/report`, { timeout: 60_000 })
-            .json<Report>(),
+            .put(`teams/${teamId}/sessions/${id}/share`)
+            .json<{ session: Session }>(),
+    unshareSession: (teamId: string, id: string) =>
+        client
+            .delete(`teams/${teamId}/sessions/${id}/share`)
+            .json<{ session: Session }>(),
+    shared: (token: string) =>
+        client.get(`shared/${token}`).json<{ session: SharedSession }>(),
     createSession: (teamId: string, player?: string) =>
         client
             .post(`teams/${teamId}/sessions`, { json: { player } })
