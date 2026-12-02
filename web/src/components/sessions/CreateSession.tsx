@@ -18,14 +18,14 @@ import { toastManager } from "@/components/ui/toast"
 import { api } from "@/lib/api"
 import { queryClient } from "@/lib/query"
 
-export function CreateSession() {
+export function CreateSession({ teamId }: { teamId: string }) {
     const [player, setPlayer] = useState("")
     const navigate = useNavigate()
     const create = useMutation({
-        mutationFn: () => api.createSession(player.trim() || undefined),
+        mutationFn: () => api.createSession(teamId, player.trim() || undefined),
         onSuccess: ({ session }) => {
-            queryClient.invalidateQueries({ queryKey: ["sessions"] })
-            navigate(`/sessions/${session.id}`)
+            queryClient.invalidateQueries({ queryKey: ["sessions", teamId] })
+            navigate(`/teams/${teamId}/sessions/${session.id}`)
         },
         onError: () =>
             toastManager.add({

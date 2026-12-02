@@ -2,15 +2,19 @@ import { QueryClientProvider } from "@tanstack/react-query"
 import { BrowserRouter, Route, Routes } from "react-router-dom"
 import { Layout } from "@/components/layout/Layout"
 import { RequireUser } from "@/components/layout/RequireUser"
+import { TeamLayout } from "@/components/teams/TeamLayout"
 import { ToastProvider } from "@/components/ui/toast"
 import { queryClient } from "@/lib/query"
 import { Faq } from "@/pages/Faq"
 import { Home } from "@/pages/Home"
+import { Join } from "@/pages/Join"
+import { Members } from "@/pages/Members"
 import { NotFound } from "@/pages/NotFound"
 import { Player } from "@/pages/Player"
 import { Privacy } from "@/pages/Privacy"
 import { Session } from "@/pages/Session"
 import { Sessions } from "@/pages/Sessions"
+import { Teams } from "@/pages/Teams"
 import { Terms } from "@/pages/Terms"
 
 function App() {
@@ -25,15 +29,23 @@ function App() {
                             <Route path="/privacy" element={<Privacy />} />
                             <Route path="/terms" element={<Terms />} />
                             <Route path="/s/:code" element={<Player />} />
+                            <Route path="/join/:code" element={<Join />} />
                             <Route element={<RequireUser />}>
+                                <Route path="/teams" element={<Teams />} />
                                 <Route
-                                    path="/sessions"
-                                    element={<Sessions />}
-                                />
-                                <Route
-                                    path="/sessions/:id"
-                                    element={<Session />}
-                                />
+                                    path="/teams/:teamId"
+                                    element={<TeamLayout />}
+                                >
+                                    <Route index element={<Sessions />} />
+                                    <Route
+                                        path="members"
+                                        element={<Members />}
+                                    />
+                                    <Route
+                                        path="sessions/:id"
+                                        element={<Session />}
+                                    />
+                                </Route>
                             </Route>
                             <Route path="*" element={<NotFound />} />
                         </Route>

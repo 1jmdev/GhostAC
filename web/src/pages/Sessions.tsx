@@ -2,13 +2,15 @@ import { useInfiniteQuery } from "@tanstack/react-query"
 import { ErrorState, Loading, Message } from "@/components/layout/States"
 import { CreateSession } from "@/components/sessions/CreateSession"
 import { SessionTable } from "@/components/sessions/SessionTable"
+import { useTeam } from "@/components/teams/TeamLayout"
 import { Button } from "@/components/ui/button"
 import { api, PAGE_SIZE } from "@/lib/api"
 
 export function Sessions() {
+    const team = useTeam()
     const { data, isPending, refetch, ...query } = useInfiniteQuery({
-        queryKey: ["sessions"],
-        queryFn: ({ pageParam }) => api.sessions(pageParam),
+        queryKey: ["sessions", team.id],
+        queryFn: ({ pageParam }) => api.sessions(team.id, pageParam),
         initialPageParam: 0,
         getNextPageParam: ({ sessions }, pages) =>
             sessions.length === PAGE_SIZE
@@ -33,13 +35,13 @@ export function Sessions() {
                 <h1 className="font-heading font-semibold text-2xl tracking-tight">
                     Sessions
                 </h1>
-                <CreateSession />
+                <CreateSession teamId={team.id} />
             </div>
             {sessions.length > 0 ? (
                 <SessionTable sessions={sessions} />
             ) : (
                 <Message
-                    description="Create a session and send its link to the player."
+                    description="Create a session and send its link to the player. Everyone in the team sees it."
                     title="No sessions yet"
                 />
             )}

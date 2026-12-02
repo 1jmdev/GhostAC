@@ -1,6 +1,7 @@
 import type { Platform } from "@schemas/code"
 import type { Report } from "@schemas/report"
 import type { Session } from "@schemas/session"
+import type { Member, Role, Team, TeamInvitation } from "@schemas/team"
 import ky, { isHTTPError } from "ky"
 
 export type User = {
@@ -11,8 +12,15 @@ export type User = {
 
 export type Invitation = {
     requested_by: string
+    team: string
     player: string | null
     available: Record<Platform, boolean>
+}
+
+export type TeamInvitationPreview = {
+    team_id: string
+    team: string
+    role: Role
 }
 
 export const PAGE_SIZE = 50
@@ -26,19 +34,56 @@ export const hasStatus = (error: unknown, status: number) =>
 export const api = {
     user: () => client.get("auth/user").json<{ user: User }>(),
     logout: () => client.post("auth/logout"),
-    sessions: (offset: number) =>
+    teams: () => client.get("teams").json<{ teams: Team[] }>(),
+    team: (teamId: string) =>
+        client.get(`teams/${teamId}`).json<{ team: Team }>(),
+    createTeam: (name: string) =>
+        client.post("teams", { json: { name } }).json<{ team: Team }>(),
+    renameTeam: (teamId: string, name: string) =>
+        client.patch(`teams/${teamId}`, { json: { name } }),
+    deleteTeam: (teamId: string) => client.delete(`teams/${teamId}`),
+    members: (teamId: string) =>
+        client.get(`teams/${teamId}/members`).json<{ members: Member[] }>(),
+    changeRole: (teamId: string, userId: string, role: Role) =>
+        client.patch(`teams/${teamId}/members/${userId}`, { json: { role } }),
+    removeMember: (teamId: string, userId: string) =>
+        client.delete(`teams/${teamId}/members/${userId}`),
+    teamInvitations: (teamId: string) =>
         client
-            .get("sessions", { searchParams: { limit: PAGE_SIZE, offset } })
+            .get(`teams/${teamId}/invitations`)
+            .json<{ invitations: TeamInvitation[] }>(),
+    createTeamInvitation: (teamId: string, role: Role) =>
+        client
+            .post(`teams/${teamId}/invitations`, { json: { role } })
+            .json<{ invitation: TeamInvitation }>(),
+    revokeTeamInvitation: (teamId: string, code: string) =>
+        client.delete(`teams/${teamId}/invitations/${code}`),
+    joinPreview: (code: string) =>
+        client
+            .get(`joins/${code}`)
+            .json<{ invitation: TeamInvitationPreview }>(),
+    join: (code: string) =>
+        client.post(`joins/${code}`).json<{ team_id: string }>(),
+    sessions: (teamId: string, offset: number) =>
+        client
+            .get(`teams/${teamId}/sessions`, {
+                searchParams: { limit: PAGE_SIZE, offset },
+            })
             .json<{ sessions: Session[] }>(),
-    session: (id: string) =>
-        client.get(`sessions/${id}`).json<{ session: Session }>(),
-    report: (id: string) =>
-        client.get(`sessions/${id}/report`, { timeout: 60_000 }).json<Report>(),
-    createSession: (player?: string) =>
+    session: (teamId: string, id: string) =>
         client
-            .post("sessions", { json: { player } })
+            .get(`teams/${teamId}/sessions/${id}`)
             .json<{ session: Session }>(),
-    deleteSession: (id: string) => client.delete(`sessions/${id}`),
+    report: ({ team_id, id }: Session) =>
+        client
+            .get(`teams/${team_id}/sessions/${id}/report`, { timeout: 60_000 })
+            .json<Report>(),
+    createSession: (teamId: string, player?: string) =>
+        client
+            .post(`teams/${teamId}/sessions`, { json: { player } })
+            .json<{ session: Session }>(),
+    deleteSession: (teamId: string, id: string) =>
+        client.delete(`teams/${teamId}/sessions/${id}`),
     invitation: (code: string) =>
         client.get(`invitations/${code}`).json<{ invitation: Invitation }>(),
 }

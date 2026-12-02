@@ -6,15 +6,19 @@ import { ReportView } from "@/components/report/ReportView"
 import { DeleteSession } from "@/components/sessions/DeleteSession"
 import { SessionBadge } from "@/components/sessions/SessionBadge"
 import { ShareLink } from "@/components/sessions/ShareLink"
+import { useTeam } from "@/components/teams/TeamLayout"
+import { useUser } from "@/hooks/use-user"
 import { api, hasStatus } from "@/lib/api"
 import { formatTime, isActive } from "@/lib/presentation"
 import { NotFound } from "@/pages/NotFound"
 
 export function Session() {
     const { id = "" } = useParams()
+    const team = useTeam()
+    const { data: user } = useUser()
     const { data, error, isPending, refetch } = useQuery({
-        queryKey: ["session", id],
-        queryFn: () => api.session(id),
+        queryKey: ["session", team.id, id],
+        queryFn: () => api.session(team.id, id),
         refetchInterval: ({ state }) =>
             state.data && isActive(state.data.session) ? 2000 : false,
     })
@@ -37,7 +41,7 @@ export function Session() {
         <div className="flex flex-1 flex-col gap-6">
             <Link
                 className="flex items-center gap-1.5 self-start text-muted-foreground text-sm hover:text-foreground"
-                to="/sessions"
+                to={`/teams/${team.id}`}
             >
                 <ArrowLeftIcon className="size-4" />
                 Sessions
@@ -51,10 +55,14 @@ export function Session() {
                         <SessionBadge session={session} />
                     </div>
                     <p className="text-muted-foreground text-sm">
-                        Created {formatTime(session.created_at)}
+                        Created {formatTime(session.created_at)} by{" "}
+                        {session.created_by_name}
                     </p>
                 </div>
-                <DeleteSession id={session.id} />
+                {(team.role !== "screensharer" ||
+                    session.created_by === user?.id) && (
+                    <DeleteSession id={session.id} teamId={team.id} />
+                )}
             </div>
             {session.status === "waiting" && <ShareLink code={session.code} />}
             {session.status === "running" && (

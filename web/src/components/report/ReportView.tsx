@@ -14,7 +14,7 @@ export function ReportView({ session }: { session: Session }) {
         refetch,
     } = useQuery({
         queryKey: ["report", session.id],
-        queryFn: () => api.report(session.id),
+        queryFn: () => api.report(session),
         staleTime: Number.POSITIVE_INFINITY,
     })
 

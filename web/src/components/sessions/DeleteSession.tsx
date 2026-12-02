@@ -16,13 +16,13 @@ import { toastManager } from "@/components/ui/toast"
 import { api } from "@/lib/api"
 import { queryClient } from "@/lib/query"
 
-export function DeleteSession({ id }: { id: string }) {
+export function DeleteSession({ teamId, id }: { teamId: string; id: string }) {
     const navigate = useNavigate()
     const remove = useMutation({
-        mutationFn: () => api.deleteSession(id),
+        mutationFn: () => api.deleteSession(teamId, id),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["sessions"] })
-            navigate("/sessions")
+            queryClient.invalidateQueries({ queryKey: ["sessions", teamId] })
+            navigate(`/teams/${teamId}`)
         },
         onError: () =>
             toastManager.add({
