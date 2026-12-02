@@ -96,6 +96,24 @@ pub fn active_account(system: &SystemSnapshot) -> Option<Account> {
     })
 }
 
+/// Account of the running game, falling back to the user named in the newest game log when arguments are hidden.
+pub fn player(system: &SystemSnapshot, accounts: &[Account]) -> Option<Account> {
+    active_account(system).or_else(|| {
+        system.game_processes().next()?;
+        let (_, log) = paths::game_directories(system)
+            .into_iter()
+            .map(|directory| directory.join("logs/latest.log"))
+            .filter_map(|log| Some((fs::metadata(&log).ok()?.modified().ok()?, log)))
+            .max()?;
+        let log = fs::read_to_string(log).ok()?;
+        let name = log.rsplit_once("Setting user: ")?.1.lines().next()?.trim();
+        accounts
+            .iter()
+            .find(|account| account.name == name)
+            .cloned()
+    })
+}
+
 /// Accounts stored by known launchers, together with the account of every running game.
 pub fn accounts(system: &SystemSnapshot) -> Vec<Account> {
     let mut files = account_files();

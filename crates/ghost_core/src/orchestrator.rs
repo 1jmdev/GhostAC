@@ -33,6 +33,7 @@ pub struct HostSummary {
 
 impl HostSummary {
     pub fn from_snapshot(system: &SystemSnapshot) -> Self {
+        let accounts = identity::accounts(system);
         Self {
             os: system.os.clone(),
             host: system.host.clone(),
@@ -40,8 +41,8 @@ impl HostSummary {
             elevated: system.elevated,
             game_processes: system.game_processes().count(),
             device: identity::device(),
-            player: identity::active_account(system),
-            accounts: identity::accounts(system),
+            player: identity::player(system, &accounts),
+            accounts,
         }
     }
 }
