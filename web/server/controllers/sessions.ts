@@ -1,3 +1,4 @@
+import { hoursToSeconds } from "date-fns"
 import type { Context } from "hono"
 import { createFactory } from "hono/factory"
 import { HTTPException } from "hono/http-exception"
@@ -10,16 +11,19 @@ import {
     findTeamSession,
     listSessions,
     setShareToken,
+    updateNote,
 } from "../repositories/sessions"
 import {
     createSessionBody,
     listSessionsQuery,
+    noteBody,
     type Session,
     sessionParameters,
+    shareBody,
 } from "../schemas/session"
 import { rank, teamParameters } from "../schemas/team"
 import type { TeamEnv } from "../types"
-import { generateCode, generateToken } from "../utilities"
+import { generateCode, generateToken, now } from "../utilities"
 
 const factory = createFactory<TeamEnv>()
 
@@ -128,27 +132,67 @@ async function requireManagedSession(
     return session
 }
 
-const updateSharing = (generate: () => string | null) =>
-    factory.createHandlers(
-        validate("param", sessionParameters),
-        requireRole("screensharer"),
-        async (c) => {
-            const { id } = await requireManagedSession(c, c.req.valid("param"))
-            const session = await setShareToken(c.env.DB, id, generate())
+const SHARE_LIFETIMES = {
+    hour: hoursToSeconds(1),
+    day: hoursToSeconds(24),
+    week: hoursToSeconds(7 * 24),
+}
 
-            if (!session) {
-                throw new HTTPException(409, {
-                    message: "Only complete sessions can be shared",
-                })
-            }
-
-            return c.json({ session })
+const updateSharing = (
+    database: D1Database,
+    id: string,
+    token: string | null,
+    expiresAt: number | null
+) =>
+    setShareToken(database, id, token, expiresAt).then((session) => {
+        if (!session) {
+            throw new HTTPException(409, {
+                message: "Only complete sessions can be shared",
+            })
         }
-    )
 
-export const share = updateSharing(generateToken)
+        return { session }
+    })
 
-export const unshare = updateSharing(() => null)
+export const share = factory.createHandlers(
+    validate("param", sessionParameters),
+    validate("json", shareBody),
+    requireRole("screensharer"),
+    async (c) => {
+        const { id } = await requireManagedSession(c, c.req.valid("param"))
+
+        return c.json(
+            await updateSharing(
+                c.env.DB,
+                id,
+                generateToken(),
+                now() + SHARE_LIFETIMES[c.req.valid("json").expires_in]
+            )
+        )
+    }
+)
+
+export const unshare = factory.createHandlers(
+    validate("param", sessionParameters),
+    requireRole("screensharer"),
+    async (c) => {
+        const { id } = await requireManagedSession(c, c.req.valid("param"))
+
+        return c.json(await updateSharing(c.env.DB, id, null, null))
+    }
+)
+
+export const annotate = factory.createHandlers(
+    validate("param", sessionParameters),
+    validate("json", noteBody),
+    requireRole("screensharer"),
+    async (c) => {
+        const { id } = await requireSession(c.env.DB, c.req.valid("param"))
+        const session = await updateNote(c.env.DB, id, c.req.valid("json").note)
+
+        return c.json({ session })
+    }
+)
 
 export const remove = factory.createHandlers(
     validate("param", sessionParameters),

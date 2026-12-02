@@ -26,7 +26,9 @@ const COLUMNS = `
     created_at,
     started_at,
     finished_at,
-    share_token
+    share_token,
+    CASE WHEN share_token IS NULL THEN NULL ELSE share_expires_at END AS share_expires_at,
+    note
 `
 
 export async function createSession(
@@ -55,17 +57,33 @@ export async function createSession(
 export async function listSessions(
     database: D1Database,
     teamId: string,
-    page: { limit: number; offset: number }
+    filters: {
+        limit: number
+        offset: number
+        search?: string
+        verdict?: string
+        requester?: string
+    }
 ) {
     const { results } = await database
         .prepare(
             `SELECT ${COLUMNS}
             FROM sessions
-            WHERE team_id = ?
+            WHERE team_id = ?1
+                AND (?2 IS NULL OR player LIKE '%' || ?2 || '%')
+                AND (?3 IS NULL OR verdict = ?3)
+                AND (?4 IS NULL OR created_by = ?4)
             ORDER BY created_at DESC, id
-            LIMIT ? OFFSET ?`
+            LIMIT ?5 OFFSET ?6`
         )
-        .bind(teamId, page.limit, page.offset)
+        .bind(
+            teamId,
+            filters.search || null,
+            filters.verdict ?? null,
+            filters.requester ?? null,
+            filters.limit,
+            filters.offset
+        )
         .all()
 
     return session.array().parse(results)
@@ -109,16 +127,17 @@ export const findInvitation = (database: D1Database, code: string) =>
 export async function setShareToken(
     database: D1Database,
     id: string,
-    token: string | null
+    token: string | null,
+    expiresAt: number | null
 ) {
     const row = await database
         .prepare(
             `UPDATE sessions
-            SET share_token = ?
+            SET share_token = ?, share_expires_at = ?
             WHERE id = ? AND status = 'complete'
             RETURNING ${COLUMNS}`
         )
-        .bind(token, id)
+        .bind(token, expiresAt, id)
         .first()
 
     return session.nullable().parse(row)
@@ -129,12 +148,32 @@ export async function findSharedSession(database: D1Database, token: string) {
         .prepare(
             `SELECT ${COLUMNS}
             FROM sessions
-            WHERE share_token = ? AND status = 'complete'`
+            WHERE share_token = ?
+                AND status = 'complete'
+                AND (share_expires_at IS NULL OR share_expires_at > ?)`
         )
-        .bind(token)
+        .bind(token, now())
         .first()
 
     return session.nullable().parse(row)
+}
+
+export async function updateNote(
+    database: D1Database,
+    id: string,
+    note: string
+) {
+    const row = await database
+        .prepare(
+            `UPDATE sessions
+            SET note = ?
+            WHERE id = ?
+            RETURNING ${COLUMNS}`
+        )
+        .bind(note || null, id)
+        .first()
+
+    return session.parse(row)
 }
 
 export async function findRunningSession(

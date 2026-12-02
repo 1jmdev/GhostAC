@@ -21,6 +21,8 @@ export const session = z.object({
     started_at: z.number().nullable(),
     finished_at: z.number().nullable(),
     share_token: z.string().nullable(),
+    share_expires_at: z.number().nullable(),
+    note: z.string().nullable(),
 })
 
 export const sharedSession = session.omit({
@@ -28,6 +30,8 @@ export const sharedSession = session.omit({
     created_by: true,
     code: true,
     share_token: true,
+    share_expires_at: true,
+    note: true,
 })
 
 export const createSessionBody = z.object({
@@ -37,6 +41,17 @@ export const createSessionBody = z.object({
 export const listSessionsQuery = z.object({
     limit: z.coerce.number().int().min(1).max(100).default(50),
     offset: z.coerce.number().int().min(0).default(0),
+    search: z.string().trim().max(32).optional(),
+    verdict: sessionVerdict.optional(),
+    requester: z.string().regex(/^\d+$/).optional(),
+})
+
+export const noteBody = z.object({
+    note: z.string().trim().max(2000),
+})
+
+export const shareBody = z.object({
+    expires_in: z.enum(["hour", "day", "week"]),
 })
 
 export const sessionParameters = z.object({
