@@ -19,6 +19,7 @@ import {
     listTeams,
     removeMember,
     renameTeam,
+    transferOwnership,
     updateRole,
 } from "../repositories/teams"
 import {
@@ -130,6 +131,23 @@ export const changeRole = teamFactory.createHandlers(
         }
 
         await updateRole(c.env.DB, teamId, userId, role)
+
+        return c.body(null, 204)
+    }
+)
+
+export const transfer = teamFactory.createHandlers(
+    validate("param", memberParameters),
+    requireRole("owner"),
+    async (c) => {
+        const { teamId, userId } = c.req.valid("param")
+        const ownerId = c.get("jwtPayload").sub
+
+        if (userId === ownerId || !(await findRole(c.env.DB, teamId, userId))) {
+            throw new HTTPException(404, { message: "Member not found" })
+        }
+
+        await transferOwnership(c.env.DB, teamId, ownerId, userId)
 
         return c.body(null, 204)
     }

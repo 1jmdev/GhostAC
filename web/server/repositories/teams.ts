@@ -129,6 +129,25 @@ export const updateRole = (
         .bind(role, teamId, userId)
         .run()
 
+export const transferOwnership = (
+    database: D1Database,
+    teamId: string,
+    ownerId: string,
+    userId: string
+) =>
+    database.batch([
+        database
+            .prepare(
+                "UPDATE members SET role = 'admin' WHERE team_id = ? AND user_id = ?"
+            )
+            .bind(teamId, ownerId),
+        database
+            .prepare(
+                "UPDATE members SET role = 'owner' WHERE team_id = ? AND user_id = ?"
+            )
+            .bind(teamId, userId),
+    ])
+
 export const removeMember = (
     database: D1Database,
     teamId: string,

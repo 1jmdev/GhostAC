@@ -46,6 +46,8 @@ export const api = {
         client.get(`teams/${teamId}/members`).json<{ members: Member[] }>(),
     changeRole: (teamId: string, userId: string, role: Role) =>
         client.patch(`teams/${teamId}/members/${userId}`, { json: { role } }),
+    transferOwnership: (teamId: string, userId: string) =>
+        client.post(`teams/${teamId}/members/${userId}/ownership`),
     removeMember: (teamId: string, userId: string) =>
         client.delete(`teams/${teamId}/members/${userId}`),
     teamInvitations: (teamId: string) =>
