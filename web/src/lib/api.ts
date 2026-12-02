@@ -23,6 +23,12 @@ export type TeamInvitationPreview = {
     role: Role
 }
 
+export type SessionFilters = Partial<
+    Record<"search" | "verdict" | "requester", string>
+>
+
+export type ShareLifetime = "hour" | "day" | "week"
+
 export const PAGE_SIZE = 50
 export const LOGIN_URL = "/api/auth/discord"
 
@@ -66,10 +72,10 @@ export const api = {
             .json<{ invitation: TeamInvitationPreview }>(),
     join: (code: string) =>
         client.post(`joins/${code}`).json<{ team_id: string }>(),
-    sessions: (teamId: string, offset: number) =>
+    sessions: (teamId: string, offset: number, filters: SessionFilters) =>
         client
             .get(`teams/${teamId}/sessions`, {
-                searchParams: { limit: PAGE_SIZE, offset },
+                searchParams: { limit: PAGE_SIZE, offset, ...filters },
             })
             .json<{ sessions: Session[] }>(),
     session: (teamId: string, id: string) =>
@@ -78,9 +84,15 @@ export const api = {
             .json<{ session: Session }>(),
     report: (path: string) =>
         client.get(path, { timeout: 60_000 }).json<Report>(),
-    shareSession: (teamId: string, id: string) =>
+    shareSession: (teamId: string, id: string, expiresIn: ShareLifetime) =>
         client
-            .put(`teams/${teamId}/sessions/${id}/share`)
+            .put(`teams/${teamId}/sessions/${id}/share`, {
+                json: { expires_in: expiresIn },
+            })
+            .json<{ session: Session }>(),
+    saveNote: (teamId: string, id: string, note: string) =>
+        client
+            .put(`teams/${teamId}/sessions/${id}/note`, { json: { note } })
             .json<{ session: Session }>(),
     unshareSession: (teamId: string, id: string) =>
         client
