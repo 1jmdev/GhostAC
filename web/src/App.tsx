@@ -12,6 +12,8 @@ import { Join } from "@/pages/Join"
 import { Members } from "@/pages/Members"
 import { NotFound } from "@/pages/NotFound"
 import { Player } from "@/pages/Player"
+import { PlayerProfile } from "@/pages/PlayerProfile"
+import { Players } from "@/pages/Players"
 import { Privacy } from "@/pages/Privacy"
 import { Session } from "@/pages/Session"
 import { Sessions } from "@/pages/Sessions"
@@ -46,6 +48,14 @@ function App() {
                                     <Route
                                         path="members"
                                         element={<Members />}
+                                    />
+                                    <Route
+                                        path="players"
+                                        element={<Players />}
+                                    />
+                                    <Route
+                                        path="players/:id"
+                                        element={<PlayerProfile />}
                                     />
                                     <Route
                                         path="billing"

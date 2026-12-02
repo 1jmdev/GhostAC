@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom"
 import { ErrorState, Loading, Message } from "@/components/layout/States"
 import { ReportView } from "@/components/report/ReportView"
 import { DeleteSession } from "@/components/sessions/DeleteSession"
+import { PinSession } from "@/components/sessions/PinSession"
 import { SessionBadge } from "@/components/sessions/SessionBadge"
 import { SessionNote } from "@/components/sessions/SessionNote"
 import { ShareLink } from "@/components/sessions/ShareLink"
@@ -61,10 +62,26 @@ export function Session() {
                     <p className="text-muted-foreground text-sm">
                         Created {formatTime(session.created_at)} by{" "}
                         {session.created_by_name}
+                        {session.player_id && (
+                            <>
+                                {" · "}
+                                <Link
+                                    className="underline underline-offset-4 hover:text-foreground"
+                                    to={`/teams/${team.id}/players/${session.player_id}`}
+                                >
+                                    Player profile
+                                </Link>
+                            </>
+                        )}
                     </p>
                 </div>
                 {manageable && (
-                    <DeleteSession id={session.id} teamId={team.id} />
+                    <div className="flex gap-2">
+                        {session.status === "complete" && (
+                            <PinSession session={session} />
+                        )}
+                        <DeleteSession id={session.id} teamId={team.id} />
+                    </div>
                 )}
             </div>
             {session.status === "waiting" && <ShareLink code={session.code} />}

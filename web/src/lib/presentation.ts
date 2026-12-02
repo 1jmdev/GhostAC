@@ -1,3 +1,4 @@
+import type { PlayerStatus } from "@schemas/player"
 import type {
     InspectionModule,
     SessionVerdict,
@@ -35,6 +36,13 @@ export const VERDICTS: Record<SessionVerdict, Presentation> = {
     suspicious: { label: "Suspicious", variant: "warning" },
     detected: { label: "Detected", variant: "destructive" },
     incomplete: { label: "Incomplete", variant: "warning" },
+}
+
+export const PLAYER_STATUSES: Record<PlayerStatus, Presentation> = {
+    none: { label: "No status", variant: "outline" },
+    watched: { label: "Watched", variant: "warning" },
+    banned: { label: "Banned", variant: "destructive" },
+    cleared: { label: "Cleared", variant: "success" },
 }
 
 const STATUSES: Record<SharedSession["status"], Presentation> = {

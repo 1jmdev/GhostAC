@@ -52,6 +52,7 @@ export function TeamLayout() {
                 <nav className="-mb-px flex gap-5 text-sm">
                     {[
                         { to: "", label: "Sessions" },
+                        { to: "players", label: "Players" },
                         { to: "members", label: "Members" },
                         { to: "billing", label: "Billing" },
                     ].map(({ to, label }) => (
