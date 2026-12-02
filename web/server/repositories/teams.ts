@@ -1,8 +1,10 @@
 import { nanoid } from "nanoid"
+import type { Plan } from "../schemas/plan"
 import { member, type Role, team, teamInvitation } from "../schemas/team"
 import { now } from "../utilities"
 
-const TEAM_COLUMNS = "teams.id, teams.name, members.role, teams.created_at"
+const TEAM_COLUMNS =
+    "teams.id, teams.name, members.role, teams.plan, teams.created_at"
 
 export async function createTeam(
     database: D1Database,
@@ -26,7 +28,13 @@ export async function createTeam(
             .bind(id, ownerId, created),
     ])
 
-    return team.parse({ id, name, role: "owner", created_at: created })
+    return team.parse({
+        id,
+        name,
+        role: "owner",
+        plan: "free",
+        created_at: created,
+    })
 }
 
 export async function listTeams(database: D1Database, userId: string) {
@@ -101,6 +109,43 @@ export async function listMembers(database: D1Database, teamId: string) {
 
     return member.array().parse(results)
 }
+
+export const findMembership = (
+    database: D1Database,
+    teamId: string,
+    userId: string
+) =>
+    database
+        .prepare(
+            `SELECT members.role, teams.plan
+            FROM members
+            JOIN teams ON teams.id = members.team_id
+            WHERE members.team_id = ? AND members.user_id = ?`
+        )
+        .bind(teamId, userId)
+        .first<{ role: Role; plan: Plan }>()
+
+export const findPlan = async (database: D1Database, teamId: string) =>
+    (
+        await database
+            .prepare("SELECT plan FROM teams WHERE id = ?")
+            .bind(teamId)
+            .first<{ plan: Plan }>()
+    )?.plan ?? "free"
+
+export const updatePlan = (database: D1Database, teamId: string, plan: Plan) =>
+    database
+        .prepare("UPDATE teams SET plan = ? WHERE id = ?")
+        .bind(plan, teamId)
+        .run()
+
+export const countMembers = async (database: D1Database, teamId: string) =>
+    (
+        await database
+            .prepare("SELECT COUNT(*) AS count FROM members WHERE team_id = ?")
+            .bind(teamId)
+            .first<{ count: number }>()
+    )?.count ?? 0
 
 export const findRole = async (
     database: D1Database,
@@ -220,17 +265,23 @@ export const findTeamInvitation = (database: D1Database, code: string) =>
         .bind(code, now())
         .first<{ team_id: string; role: Role; team: string }>()
 
-export const addMember = (
+// Inserts only while the team has fewer than `limit` members; null means unlimited.
+export const addMember = async (
     database: D1Database,
     teamId: string,
     userId: string,
-    role: Role
+    role: Role,
+    limit: number | null
 ) =>
-    database
+    (await database
         .prepare(
             `INSERT INTO members (team_id, user_id, role, joined_at)
-            VALUES (?, ?, ?, ?)
-            ON CONFLICT DO NOTHING`
+            SELECT ?1, ?2, ?3, ?4
+            WHERE ?5 IS NULL OR (
+                SELECT COUNT(*) FROM members WHERE team_id = ?1
+            ) < ?5
+            ON CONFLICT DO NOTHING
+            RETURNING 1`
         )
-        .bind(teamId, userId, role, now())
-        .run()
+        .bind(teamId, userId, role, now(), limit)
+        .first()) !== null

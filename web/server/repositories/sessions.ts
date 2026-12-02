@@ -1,8 +1,22 @@
 import { nanoid } from "nanoid"
 import { CODE_LIFETIME, TOKEN_LIFETIME } from "../constants"
+import { PLANS } from "../schemas/plan"
 import type { FindingCounts, Report, SessionVerdict } from "../schemas/report"
 import { session } from "../schemas/session"
 import { now } from "../utilities"
+
+// A shared session without an expiry is shared permanently.
+const SHARE_ACTIVE =
+    "share_token IS NOT NULL AND (share_expires_at IS NULL OR share_expires_at > unixepoch())"
+
+const PLAN_RETENTION = `CASE teams.plan ${Object.entries(PLANS)
+    .map(([name, { retention }]) => `WHEN '${name}' THEN ${retention}`)
+    .join(" ")} END`
+
+const UNPINNABLE_PLANS = Object.entries(PLANS)
+    .filter(([, { pinning }]) => !pinning)
+    .map(([name]) => `'${name}'`)
+    .join(", ")
 
 const COLUMNS = `
     id,
@@ -26,9 +40,11 @@ const COLUMNS = `
     created_at,
     started_at,
     finished_at,
-    CASE WHEN share_expires_at > unixepoch() THEN share_token END AS share_token,
-    CASE WHEN share_expires_at > unixepoch() THEN share_expires_at END AS share_expires_at,
-    note
+    CASE WHEN ${SHARE_ACTIVE} THEN share_token END AS share_token,
+    CASE WHEN ${SHARE_ACTIVE} THEN share_expires_at END AS share_expires_at,
+    note,
+    player_id,
+    retained
 `
 
 export async function createSession(
@@ -150,9 +166,9 @@ export async function findSharedSession(database: D1Database, token: string) {
             FROM sessions
             WHERE share_token = ?
                 AND status = 'complete'
-                AND share_expires_at > ?`
+                AND ${SHARE_ACTIVE}`
         )
-        .bind(token, now())
+        .bind(token)
         .first()
 
     return session.nullable().parse(row)
@@ -171,6 +187,24 @@ export async function updateNote(
             RETURNING ${COLUMNS}`
         )
         .bind(note || null, id)
+        .first()
+
+    return session.parse(row)
+}
+
+export async function updateRetained(
+    database: D1Database,
+    id: string,
+    retained: boolean
+) {
+    const row = await database
+        .prepare(
+            `UPDATE sessions
+            SET retained = ?
+            WHERE id = ?
+            RETURNING ${COLUMNS}`
+        )
+        .bind(Number(retained), id)
         .first()
 
     return session.parse(row)
@@ -252,12 +286,18 @@ export async function completeSession(
 
 export async function listExpiredIdentifiers(
     database: D1Database,
-    cutoff: number,
     limit: number
 ) {
     const { results } = await database
-        .prepare("SELECT id FROM sessions WHERE created_at < ? LIMIT ?")
-        .bind(cutoff, limit)
+        .prepare(
+            `SELECT sessions.id
+            FROM sessions
+            JOIN teams ON teams.id = sessions.team_id
+            WHERE sessions.created_at < unixepoch() - ${PLAN_RETENTION}
+                AND (sessions.retained = 0 OR teams.plan IN (${UNPINNABLE_PLANS}))
+            LIMIT ?`
+        )
+        .bind(limit)
         .all<{ id: string }>()
 
     return results.map(({ id }) => id)

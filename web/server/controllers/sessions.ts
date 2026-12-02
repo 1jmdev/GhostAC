@@ -12,18 +12,29 @@ import {
     listSessions,
     setShareToken,
     updateNote,
+    updateRetained,
 } from "../repositories/sessions"
+import { recordScan } from "../repositories/usage"
+import { PLANS } from "../schemas/plan"
 import {
     createSessionBody,
     listSessionsQuery,
     noteBody,
+    pinBody,
     type Session,
     sessionParameters,
     shareBody,
 } from "../schemas/session"
 import { rank, teamParameters } from "../schemas/team"
 import type { TeamEnv } from "../types"
-import { generateCode, generateToken, now } from "../utilities"
+import {
+    generateCode,
+    generateToken,
+    now,
+    requireUpgrade,
+    sqlLimit,
+    usagePeriod,
+} from "../utilities"
 
 const factory = createFactory<TeamEnv>()
 
@@ -45,8 +56,21 @@ export const create = factory.createHandlers(
     validate("json", createSessionBody),
     requireRole("screensharer"),
     async (c) => {
+        const { teamId } = c.req.valid("param")
+
+        if (
+            !(await recordScan(
+                c.env.DB,
+                teamId,
+                usagePeriod(),
+                sqlLimit(PLANS[c.get("plan")].monthlyScans)
+            ))
+        ) {
+            requireUpgrade("The team has used all scans for this month")
+        }
+
         const session = await createSession(c.env.DB, {
-            teamId: c.req.valid("param").teamId,
+            teamId,
             createdBy: c.get("jwtPayload").sub,
             code: generateCode(),
             player: c.req.valid("json").player,
@@ -136,6 +160,7 @@ const SHARE_LIFETIMES = {
     hour: hoursToSeconds(1),
     day: hoursToSeconds(24),
     week: hoursToSeconds(7 * 24),
+    permanent: null,
 }
 
 const updateSharing = (
@@ -160,13 +185,20 @@ export const share = factory.createHandlers(
     requireRole("screensharer"),
     async (c) => {
         const { id } = await requireManagedSession(c, c.req.valid("param"))
+        const lifetime = c.req.valid("json").expires_in
+
+        if (!PLANS[c.get("plan")].shareLifetimes.includes(lifetime)) {
+            requireUpgrade("This share duration requires a paid plan")
+        }
+
+        const seconds = SHARE_LIFETIMES[lifetime]
 
         return c.json(
             await updateSharing(
                 c.env.DB,
                 id,
                 generateToken(),
-                now() + SHARE_LIFETIMES[c.req.valid("json").expires_in]
+                seconds === null ? null : now() + seconds
             )
         )
     }
@@ -179,6 +211,26 @@ export const unshare = factory.createHandlers(
         const { id } = await requireManagedSession(c, c.req.valid("param"))
 
         return c.json(await updateSharing(c.env.DB, id, null, null))
+    }
+)
+
+export const pin = factory.createHandlers(
+    validate("param", sessionParameters),
+    validate("json", pinBody),
+    requireRole("screensharer"),
+    async (c) => {
+        if (!PLANS[c.get("plan")].pinning) {
+            requireUpgrade("Pinning sessions requires a paid plan")
+        }
+
+        const { id } = await requireManagedSession(c, c.req.valid("param"))
+        const session = await updateRetained(
+            c.env.DB,
+            id,
+            c.req.valid("json").retained
+        )
+
+        return c.json({ session })
     }
 )
 

@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { shareLifetime } from "./plan"
 import { findingCounts, host, sessionVerdict } from "./report"
 
 const decodeJson = (value: unknown) =>
@@ -23,6 +24,8 @@ export const session = z.object({
     share_token: z.string().nullable(),
     share_expires_at: z.number().nullable(),
     note: z.string().nullable(),
+    player_id: z.string().nullable(),
+    retained: z.coerce.boolean(),
 })
 
 export const sharedSession = session.omit({
@@ -32,6 +35,8 @@ export const sharedSession = session.omit({
     share_token: true,
     share_expires_at: true,
     note: true,
+    player_id: true,
+    retained: true,
 })
 
 export const createSessionBody = z.object({
@@ -50,8 +55,12 @@ export const noteBody = z.object({
     note: z.string().trim().max(2000),
 })
 
+export const pinBody = z.object({
+    retained: z.boolean(),
+})
+
 export const shareBody = z.object({
-    expires_in: z.enum(["hour", "day", "week"]),
+    expires_in: shareLifetime,
 })
 
 export const sessionParameters = z.object({

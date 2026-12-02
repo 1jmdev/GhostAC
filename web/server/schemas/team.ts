@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { plan } from "./plan"
 
 export const role = z.enum(["screensharer", "admin", "owner"])
 export const invitedRole = role.exclude(["owner"])
@@ -9,6 +10,7 @@ export const team = z.object({
     id: z.string(),
     name: z.string(),
     role,
+    plan,
     created_at: z.number(),
 })
 

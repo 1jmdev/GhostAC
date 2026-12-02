@@ -5,7 +5,7 @@ import { HTTPException } from "hono/http-exception"
 import { jwt } from "hono/jwt"
 import { AUTH_COOKIE } from "../constants"
 import { findRunningSession } from "../repositories/sessions"
-import { findRole } from "../repositories/teams"
+import { findMembership } from "../repositories/teams"
 import { type Role, rank } from "../schemas/team"
 import type { ScannerEnv, TeamEnv, UserEnv } from "../types"
 import { hashToken } from "../utilities"
@@ -37,20 +37,21 @@ export const authenticateScanner = createMiddleware<ScannerEnv>((c, next) =>
 
 export const requireRole = (minimum: Role) =>
     createMiddleware<TeamEnv>(async (c, next) => {
-        const role = await findRole(
+        const membership = await findMembership(
             c.env.DB,
             c.req.param("teamId") ?? "",
             c.get("jwtPayload").sub
         )
 
-        if (!role) {
+        if (!membership) {
             throw new HTTPException(404, { message: "Team not found" })
         }
 
-        if (rank(role) < rank(minimum)) {
+        if (rank(membership.role) < rank(minimum)) {
             throw new HTTPException(403, { message: "Forbidden" })
         }
 
-        c.set("role", role)
+        c.set("role", membership.role)
+        c.set("plan", membership.plan)
         await next()
     })

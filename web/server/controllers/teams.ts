@@ -10,6 +10,7 @@ import {
     createTeamInvitation,
     deleteTeam,
     deleteTeamInvitation,
+    findPlan,
     findRole,
     findTeam,
     findTeamInvitation,
@@ -22,6 +23,7 @@ import {
     transferOwnership,
     updateRole,
 } from "../repositories/teams"
+import { PLANS } from "../schemas/plan"
 import {
     joinParameters,
     memberBody,
@@ -33,6 +35,7 @@ import {
     teamParameters,
 } from "../schemas/team"
 import type { TeamEnv, UserEnv } from "../types"
+import { requireUpgrade, sqlLimit } from "../utilities"
 
 const factory = createFactory<UserEnv>()
 const teamFactory = createFactory<TeamEnv>()
@@ -254,8 +257,19 @@ export const join = factory.createHandlers(
             c.env.DB,
             c.req.valid("param").code
         )
+        const userId = c.get("jwtPayload").sub
+        const plan = await findPlan(c.env.DB, team_id)
+        const joined = await addMember(
+            c.env.DB,
+            team_id,
+            userId,
+            role,
+            sqlLimit(PLANS[plan].members)
+        )
 
-        await addMember(c.env.DB, team_id, c.get("jwtPayload").sub, role)
+        if (!joined && !(await findRole(c.env.DB, team_id, userId))) {
+            requireUpgrade("The team has reached its member limit")
+        }
 
         return c.json({ team_id })
     }

@@ -7,7 +7,6 @@ export const AUTH_LIFETIME = hoursToSeconds(7 * 24)
 export const CODE_LIFETIME = minutesToSeconds(30)
 export const TEAM_INVITATION_LIFETIME = hoursToSeconds(7 * 24)
 export const TOKEN_LIFETIME = hoursToSeconds(1)
-export const RETENTION = hoursToSeconds(7 * 24)
 
 // Sizes in bytes.
 export const MAXIMUM_COMPRESSED_REPORT = 5 * 1024 * 1024

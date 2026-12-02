@@ -1,4 +1,5 @@
 import type { DiscordUser } from "@hono/oauth-providers/discord"
+import type { Plan } from "./schemas/plan"
 import type { Session } from "./schemas/session"
 import type { Role } from "./schemas/team"
 
@@ -32,5 +33,6 @@ export type ScannerEnv = AppEnv & {
 export type TeamEnv = UserEnv & {
     Variables: {
         role: Role
+        plan: Plan
     }
 }
