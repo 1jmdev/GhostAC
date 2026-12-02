@@ -26,8 +26,8 @@ const COLUMNS = `
     created_at,
     started_at,
     finished_at,
-    share_token,
-    CASE WHEN share_token IS NULL THEN NULL ELSE share_expires_at END AS share_expires_at,
+    CASE WHEN share_expires_at > unixepoch() THEN share_token END AS share_token,
+    CASE WHEN share_expires_at > unixepoch() THEN share_expires_at END AS share_expires_at,
     note
 `
 
@@ -150,7 +150,7 @@ export async function findSharedSession(database: D1Database, token: string) {
             FROM sessions
             WHERE share_token = ?
                 AND status = 'complete'
-                AND (share_expires_at IS NULL OR share_expires_at > ?)`
+                AND share_expires_at > ?`
         )
         .bind(token, now())
         .first()
