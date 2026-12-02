@@ -2,11 +2,7 @@ name: Deploy
 
 on:
   push:
-    branches: [main]
-    paths:
-      - web/**
-      - rules/**
-      - .github/workflows/deploy.yml
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
