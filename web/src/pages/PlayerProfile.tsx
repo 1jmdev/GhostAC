@@ -101,7 +101,7 @@ export function PlayerProfile() {
                     <img
                         alt=""
                         className="size-14 rounded-lg"
-                        src={`https://mc-heads.net/avatar/${player.minecraft_uuid}/56`}
+                        src={`https://minotar.net/helm/${player.minecraft_uuid}/56`}
                     />
                     <div className="flex min-w-0 flex-col gap-1">
                         <div className="flex items-center gap-3">
