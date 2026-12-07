@@ -71,7 +71,7 @@ export function Billing() {
             <section className="flex flex-col gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex flex-col gap-1">
-                        <h1 className="font-heading font-semibold text-2xl tracking-tight">
+                        <h1 className="font-heading font-semibold text-3xl tracking-tight">
                             {limits.label} plan
                         </h1>
                         <p className="text-muted-foreground text-sm">

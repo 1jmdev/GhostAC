@@ -105,7 +105,7 @@ export function PlayerProfile() {
                     />
                     <div className="flex min-w-0 flex-col gap-1">
                         <div className="flex items-center gap-3">
-                            <h1 className="truncate font-heading font-semibold text-2xl tracking-tight">
+                            <h1 className="truncate font-heading font-semibold text-3xl tracking-tight">
                                 {player.name}
                             </h1>
                             <PlayerStatusBadge status={player.status} />

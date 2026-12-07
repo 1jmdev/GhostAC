@@ -86,11 +86,16 @@ export function Members() {
     }
 
     return (
-        <div className="flex max-w-3xl flex-col gap-12">
-            <section className="flex flex-col gap-4">
-                <h2 className="font-heading font-semibold text-xl tracking-tight">
+        <div className="flex max-w-3xl flex-col gap-10">
+            <div className="flex flex-col gap-1">
+                <h1 className="font-heading font-semibold text-3xl tracking-tight">
                     Members
-                </h2>
+                </h1>
+                <p className="text-muted-foreground text-sm">
+                    Staff who can run sessions and read reports for this team.
+                </p>
+            </div>
+            <section className="flex flex-col gap-4">
                 <ul className="flex flex-col overflow-hidden rounded-xl border">
                     {data.members.map((member) => (
                         <MemberRow key={member.id} member={member} />

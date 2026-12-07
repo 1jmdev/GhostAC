@@ -40,10 +40,15 @@ export function Sessions() {
 
     return (
         <div className="flex flex-1 flex-col gap-6">
-            <div className="flex items-center justify-between gap-4">
-                <h1 className="font-heading font-semibold text-2xl tracking-tight">
-                    Sessions
-                </h1>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="flex flex-col gap-1">
+                    <h1 className="font-heading font-semibold text-3xl tracking-tight">
+                        Sessions
+                    </h1>
+                    <p className="text-muted-foreground text-sm">
+                        Every scan requested by your team, newest first.
+                    </p>
+                </div>
                 <CreateSession teamId={team.id} />
             </div>
             <SessionFilterBar

@@ -40,34 +40,27 @@ function App() {
                             />
                             <Route element={<RequireUser />}>
                                 <Route path="/teams" element={<Teams />} />
-                                <Route
-                                    path="/teams/:teamId"
-                                    element={<TeamLayout />}
-                                >
-                                    <Route index element={<Sessions />} />
-                                    <Route
-                                        path="members"
-                                        element={<Members />}
-                                    />
-                                    <Route
-                                        path="players"
-                                        element={<Players />}
-                                    />
-                                    <Route
-                                        path="players/:id"
-                                        element={<PlayerProfile />}
-                                    />
-                                    <Route
-                                        path="billing"
-                                        element={<Billing />}
-                                    />
-                                    <Route
-                                        path="sessions/:id"
-                                        element={<Session />}
-                                    />
-                                </Route>
                             </Route>
                             <Route path="*" element={<NotFound />} />
+                        </Route>
+                        <Route element={<RequireUser />}>
+                            <Route
+                                path="/teams/:teamId"
+                                element={<TeamLayout />}
+                            >
+                                <Route index element={<Sessions />} />
+                                <Route path="members" element={<Members />} />
+                                <Route path="players" element={<Players />} />
+                                <Route
+                                    path="players/:id"
+                                    element={<PlayerProfile />}
+                                />
+                                <Route path="billing" element={<Billing />} />
+                                <Route
+                                    path="sessions/:id"
+                                    element={<Session />}
+                                />
+                            </Route>
                         </Route>
                     </Routes>
                 </BrowserRouter>

@@ -66,9 +66,15 @@ function PlayerDirectory() {
 
     return (
         <div className="flex flex-1 flex-col gap-6">
-            <h1 className="font-heading font-semibold text-2xl tracking-tight">
-                Players
-            </h1>
+            <div className="flex flex-col gap-1">
+                <h1 className="font-heading font-semibold text-3xl tracking-tight">
+                    Players
+                </h1>
+                <p className="text-muted-foreground text-sm">
+                    Everyone your team has scanned, with their status and
+                    history.
+                </p>
+            </div>
             <div className="flex flex-col gap-2 sm:flex-row">
                 <div className="relative flex-1">
                     <SearchIcon className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-3 z-10 size-4 text-muted-foreground" />
