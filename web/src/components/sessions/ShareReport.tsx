@@ -53,59 +53,15 @@ export function ShareReport({ session }: { session: Session }) {
     }
 
     return (
-        <section className="flex flex-col gap-4 rounded-xl border bg-card p-5">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex flex-col gap-1">
-                    <h2 className="font-semibold">Public link</h2>
-                    <p className="text-muted-foreground text-sm">
-                        {session.share_token
-                            ? `Anyone with this link can read the report without logging in ${session.share_expires_at ? `until ${formatTime(session.share_expires_at)}` : "until sharing is stopped"}.`
-                            : "Share the report with people outside the team, for example in an appeal."}
-                    </p>
-                </div>
-                <div className="flex gap-2">
-                    {!session.share_token && (
-                        <Select
-                            items={LIFETIMES}
-                            onValueChange={(next) => next && setLifetime(next)}
-                            value={lifetime}
-                        >
-                            <SelectTrigger
-                                aria-label="Link lifetime"
-                                className="w-32"
-                            >
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectPopup>
-                                {LIFETIMES.map(({ value, label }) => (
-                                    <SelectItem
-                                        disabled={!allowed.includes(value)}
-                                        key={value}
-                                        value={value}
-                                    >
-                                        {label}
-                                        {!allowed.includes(value) && " (Pro)"}
-                                    </SelectItem>
-                                ))}
-                            </SelectPopup>
-                        </Select>
-                    )}
-                    <Button
-                        loading={update.isPending}
-                        onClick={() => update.mutate(!session.share_token)}
-                        variant={session.share_token ? "outline" : "default"}
-                    >
-                        {session.share_token ? (
-                            "Stop sharing"
-                        ) : (
-                            <>
-                                <Share2Icon />
-                                Create link
-                            </>
-                        )}
-                    </Button>
-                </div>
-            </div>
+        <section className="flex flex-col gap-3">
+            <h2 className="font-medium text-muted-foreground text-xs uppercase tracking-wider">
+                Public link
+            </h2>
+            <p className="text-muted-foreground text-sm">
+                {session.share_token
+                    ? `Readable without logging in ${session.share_expires_at ? `until ${formatTime(session.share_expires_at)}` : "until sharing is stopped"}.`
+                    : "Share the report outside the team, for example in an appeal."}
+            </p>
             {session.share_token && (
                 <div className="flex gap-2">
                     <Input
@@ -113,14 +69,64 @@ export function ShareReport({ session }: { session: Session }) {
                         className="font-mono"
                         onFocus={(event) => event.target.select()}
                         readOnly
+                        size="sm"
                         value={link}
                     />
-                    <Button onClick={copy} variant="outline">
+                    <Button
+                        aria-label="Copy link"
+                        onClick={copy}
+                        size="icon-sm"
+                        variant="outline"
+                    >
                         <CopyIcon />
-                        Copy
                     </Button>
                 </div>
             )}
+            <div className="flex gap-2">
+                {!session.share_token && (
+                    <Select
+                        items={LIFETIMES}
+                        onValueChange={(next) => next && setLifetime(next)}
+                        value={lifetime}
+                    >
+                        <SelectTrigger
+                            aria-label="Link lifetime"
+                            className="flex-1"
+                            size="sm"
+                        >
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectPopup>
+                            {LIFETIMES.map(({ value, label }) => (
+                                <SelectItem
+                                    disabled={!allowed.includes(value)}
+                                    key={value}
+                                    value={value}
+                                >
+                                    {label}
+                                    {!allowed.includes(value) && " (Pro)"}
+                                </SelectItem>
+                            ))}
+                        </SelectPopup>
+                    </Select>
+                )}
+                <Button
+                    className="flex-1"
+                    loading={update.isPending}
+                    onClick={() => update.mutate(!session.share_token)}
+                    size="sm"
+                    variant={session.share_token ? "outline" : "default"}
+                >
+                    {session.share_token ? (
+                        "Stop sharing"
+                    ) : (
+                        <>
+                            <Share2Icon />
+                            Create link
+                        </>
+                    )}
+                </Button>
+            </div>
         </section>
     )
 }

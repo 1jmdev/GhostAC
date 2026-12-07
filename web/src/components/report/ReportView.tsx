@@ -1,12 +1,65 @@
+import type { SessionVerdict } from "@schemas/report"
 import type { SharedSession } from "@schemas/session"
 import { useQuery } from "@tanstack/react-query"
-import { TriangleAlertIcon } from "lucide-react"
+import {
+    ChevronDownIcon,
+    CircleCheckIcon,
+    OctagonAlertIcon,
+    TriangleAlertIcon,
+} from "lucide-react"
 import { ErrorState, Loading } from "@/components/layout/States"
-import { DetectionOverview } from "@/components/report/DetectionOverview"
+import { FindingItem } from "@/components/report/FindingItem"
 import { FindingList } from "@/components/report/FindingList"
-import { ReportSummary } from "@/components/report/ReportSummary"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import {
+    Collapsible,
+    CollapsiblePanel,
+    CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import { api } from "@/lib/api"
+import {
+    countOf,
+    SEVERITIES,
+    SEVERITY_LEVELS,
+    VERDICTS,
+} from "@/lib/presentation"
+
+const RUNTIME_MODULES = new Set([
+    "memory",
+    "launch_arguments",
+    "processes",
+    "network",
+    "bypass",
+])
+
+const TONES: Record<SessionVerdict, string> = {
+    detected:
+        "border-destructive/40 bg-destructive/8 text-destructive-foreground",
+    suspicious: "border-warning/40 bg-warning/8 text-warning-foreground",
+    incomplete: "border-warning/40 bg-warning/8 text-warning-foreground",
+    clean: "border-success/40 bg-success/8 text-success-foreground",
+}
+
+const ICONS = {
+    detected: OctagonAlertIcon,
+    suspicious: TriangleAlertIcon,
+    incomplete: TriangleAlertIcon,
+    clean: CircleCheckIcon,
+}
+
+const SUMMARIES: Record<SessionVerdict, string> = {
+    detected: "Cheating software was identified on this computer.",
+    suspicious: "Some findings need a manual review before a decision.",
+    incomplete:
+        "Nothing serious was found, but some checks could not run. Do not treat this as a clean result.",
+    clean: "No cheating software was found.",
+}
+
+export const useReport = (path: string) =>
+    useQuery({
+        queryKey: ["report", path],
+        queryFn: () => api.report(path),
+        staleTime: Number.POSITIVE_INFINITY,
+    })
 
 export function ReportView({
     session,
@@ -15,15 +68,7 @@ export function ReportView({
     session: SharedSession
     path: string
 }) {
-    const {
-        data: report,
-        isPending,
-        refetch,
-    } = useQuery({
-        queryKey: ["report", path],
-        queryFn: () => api.report(path),
-        staleTime: Number.POSITIVE_INFINITY,
-    })
+    const { data: report, isPending, refetch } = useReport(path)
 
     if (isPending) {
         return <Loading />
@@ -33,21 +78,90 @@ export function ReportView({
         return <ErrorState onRetry={refetch} />
     }
 
+    const verdict = session.verdict ?? report.verdict
+    const Icon = ICONS[verdict]
+    const flagged = report.findings.filter(
+        (finding) => finding.severity !== "informational"
+    )
+    const running = flagged.filter((finding) =>
+        RUNTIME_MODULES.has(finding.module)
+    )
+    const stored = flagged.filter(
+        (finding) => !RUNTIME_MODULES.has(finding.module)
+    )
+    const notes = report.findings.filter(
+        (finding) => finding.severity === "informational"
+    )
+
     return (
-        <>
-            {session.verdict === "incomplete" && (
-                <Alert variant="warning">
-                    <TriangleAlertIcon />
-                    <AlertTitle>The inspection was incomplete</AlertTitle>
-                    <AlertDescription>
-                        Nothing serious was found, but some checks could not
-                        run. Do not treat this as a clean result.
-                    </AlertDescription>
-                </Alert>
+        <div className="flex flex-col gap-10">
+            <section
+                className={`flex flex-col gap-4 rounded-2xl border p-6 ${TONES[verdict]}`}
+            >
+                <div className="flex items-start gap-4">
+                    <Icon className="mt-1 size-7 shrink-0" />
+                    <div className="flex flex-col gap-1">
+                        <h2 className="font-semibold text-2xl tracking-tight">
+                            {VERDICTS[verdict].label}
+                        </h2>
+                        <p className="text-foreground/80">
+                            {SUMMARIES[verdict]}
+                        </p>
+                    </div>
+                </div>
+                <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border text-foreground sm:grid-cols-4">
+                    {[
+                        ["Running game", running.length],
+                        ["Stored on computer", stored.length],
+                        ...SEVERITY_LEVELS.slice(0, 2).map((level) => [
+                            SEVERITIES[level].label,
+                            session.finding_counts?.[level] ?? 0,
+                        ]),
+                    ].map(([label, value]) => (
+                        <div
+                            className="flex flex-col gap-0.5 bg-card px-4 py-3"
+                            key={label}
+                        >
+                            <dt className="text-muted-foreground text-xs">
+                                {label}
+                            </dt>
+                            <dd className="font-semibold text-xl tabular-nums">
+                                {value}
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
+            </section>
+            <FindingList
+                description="Loaded into the game while it was running: injected code, cheat processes, launch arguments and network activity."
+                emphasis
+                findings={running}
+                title="Running game"
+            />
+            <FindingList
+                description="Present on disk but not necessarily in use: mods in other profiles, downloaded clients and traces of past execution."
+                findings={stored}
+                title="Stored on this computer"
+            />
+            {notes.length > 0 && (
+                <Collapsible className="flex flex-col gap-3">
+                    <CollapsibleTrigger className="group flex cursor-pointer items-center gap-2 self-start text-muted-foreground text-sm hover:text-foreground">
+                        <ChevronDownIcon className="size-4 transition-transform group-data-panel-open:rotate-180" />
+                        {countOf(notes.length, "scan note")}
+                    </CollapsibleTrigger>
+                    <CollapsiblePanel>
+                        <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+                            {notes.map((finding, index) => (
+                                <FindingItem
+                                    finding={finding}
+                                    // biome-ignore lint/suspicious/noArrayIndexKey: The finding list never changes.
+                                    key={index}
+                                />
+                            ))}
+                        </ul>
+                    </CollapsiblePanel>
+                </Collapsible>
             )}
-            <ReportSummary report={report} session={session} />
-            <DetectionOverview findings={report.findings} />
-            <FindingList findings={report.findings} modules={report.modules} />
-        </>
+        </div>
     )
 }

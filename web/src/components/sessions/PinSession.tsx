@@ -34,6 +34,7 @@ export function PinSession({ session }: { session: Session }) {
                         disabled={!PLANS[plan].pinning}
                         loading={pin.isPending}
                         onClick={() => pin.mutate()}
+                        size="sm"
                         variant="outline"
                     />
                 }

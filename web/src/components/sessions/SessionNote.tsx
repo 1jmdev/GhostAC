@@ -31,30 +31,25 @@ export function SessionNote({ session }: { session: Session }) {
     }
 
     return (
-        <form
-            className="flex flex-col gap-3 rounded-xl border bg-card p-5"
-            onSubmit={submit}
-        >
-            <div className="flex flex-col gap-1">
-                <label className="font-semibold" htmlFor="note">
-                    Staff note
-                </label>
-                <p className="text-muted-foreground text-sm">
-                    Record the decision, for example banned, cleared or under
-                    appeal. Visible to the team only, never on a public link.
-                </p>
-            </div>
+        <form className="flex flex-col gap-3" onSubmit={submit}>
+            <label
+                className="font-medium text-muted-foreground text-xs uppercase tracking-wider"
+                htmlFor="note"
+            >
+                Staff note
+            </label>
             <Textarea
                 id="note"
                 maxLength={2000}
                 onChange={(event) => setNote(event.target.value)}
-                placeholder="No note yet"
+                placeholder="Banned, cleared, under appeal… Visible to the team only."
                 value={note}
             />
             <Button
                 className="self-end"
                 disabled={note.trim() === (session.note ?? "")}
                 loading={save.isPending}
+                size="sm"
                 type="submit"
                 variant="outline"
             >

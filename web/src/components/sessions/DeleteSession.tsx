@@ -34,7 +34,7 @@ export function DeleteSession({ teamId, id }: { teamId: string; id: string }) {
     return (
         <AlertDialog>
             <AlertDialogTrigger
-                render={<Button variant="destructive-outline" />}
+                render={<Button size="sm" variant="destructive-outline" />}
             >
                 <Trash2Icon />
                 Delete

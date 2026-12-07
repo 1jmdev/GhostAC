@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { useParams } from "react-router-dom"
 import { ErrorState, Loading, Message } from "@/components/layout/States"
+import { ReportSummary } from "@/components/report/ReportSummary"
 import { ReportView } from "@/components/report/ReportView"
 import { SessionBadge } from "@/components/sessions/SessionBadge"
 import { api, hasStatus } from "@/lib/api"
@@ -39,7 +40,7 @@ export function SharedReport() {
                     Shared report
                 </p>
                 <div className="flex min-w-0 items-center gap-3">
-                    <h1 className="truncate font-heading font-semibold text-2xl tracking-tight">
+                    <h1 className="truncate font-heading font-semibold text-3xl tracking-tight">
                         {session.player ?? "Unnamed player"}
                     </h1>
                     <SessionBadge session={session} />
@@ -49,7 +50,15 @@ export function SharedReport() {
                     {formatTime(session.created_at)}
                 </p>
             </div>
-            <ReportView path={`shared/${token}/report`} session={session} />
+            <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+                <ReportView path={`shared/${token}/report`} session={session} />
+                <aside className="rounded-2xl border bg-card p-5 lg:sticky lg:top-20">
+                    <ReportSummary
+                        path={`shared/${token}/report`}
+                        session={session}
+                    />
+                </aside>
+            </div>
         </div>
     )
 }

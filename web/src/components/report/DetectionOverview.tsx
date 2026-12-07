@@ -54,10 +54,7 @@ export function DetectionOverview({ findings }: { findings: Finding[] }) {
     }
 
     return (
-        <section className="flex flex-col gap-4">
-            <h2 className="font-semibold text-lg">
-                Detected clients and modules
-            </h2>
+        <>
             <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {detections.map((detection) => {
                     const { label, variant } =
@@ -112,6 +109,6 @@ export function DetectionOverview({ findings }: { findings: Finding[] }) {
                     </DialogPanel>
                 </DialogPopup>
             </Dialog>
-        </section>
+        </>
     )
 }
