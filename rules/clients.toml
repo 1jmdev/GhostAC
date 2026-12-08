@@ -83,6 +83,13 @@ file_names = ["kryptonclient"]
 strings = ["dev/krypton", "skid/krypton"]
 
 [[client]]
+name = "Velaris"
+category = "crystal"
+file_names = ["velaris"]
+strings = ["com/slither/velaris", "com/slither/cyemer", "velaris.client.mixins.json", "velaris-hwid-v2", "velaris.autosword.pretrained.database.v1"]
+domains = ["velaris-auth.tvanvinkenroye.workers.dev"]
+
+[[client]]
 name = "Argon"
 category = "crystal"
 file_names = ["argonclient"]

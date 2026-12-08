@@ -10,7 +10,7 @@ strings = ["KillAura", "Kill Aura", "ClickAura", "MultiAura", "LegitAura"]
 [[module]]
 name = "Aim Assist"
 weight = 3
-strings = ["AimAssist", "Aim Assist", "aim_assist", "AimBot", "AutoAim", "AimLock", "HeadSnap"]
+strings = ["AimAssist", "Aim Assist", "aim_assist", "AimBot", "AutoAim", "AimLock", "HeadSnap", "GrappleAimbot"]
 
 [[module]]
 name = "Silent Aim"
@@ -35,7 +35,7 @@ strings = ["HitboxExpand", "Static HitBoxes"]
 [[module]]
 name = "Velocity"
 weight = 3
-strings = ["AntiKB", "Antiknockback", "NoKnockback", "GrimVelocity", "VelocitySpoof", "KBReduce", "JumpReset"]
+strings = ["AntiKB", "Antiknockback", "NoKnockback", "GrimVelocity", "VelocitySpoof", "KBReduce", "JumpReset", "AutoJumpReset"]
 
 [[module]]
 name = "Criticals"
@@ -50,7 +50,7 @@ strings = ["BowAimbot", "Bow Aimbot", "BowAim", "BowSpam", "AutoBow"]
 [[module]]
 name = "Shield Disabler"
 weight = 3
-strings = ["ShieldDisabler", "Shield Disabler", "ShieldBreaker", "Breaking shield with axe..."]
+strings = ["ShieldDisabler", "Shield Disabler", "ShieldBreaker", "Breaking shield with axe...", "AutoShieldBreak", "ShieldDrain", "Shielddrain", "RapptureShieldDrain", "AutoDrain"]
 
 [[module]]
 name = "Axe Spam"
@@ -60,7 +60,7 @@ strings = ["AxeSpam", "axe spam"]
 [[module]]
 name = "Mace Swap"
 weight = 3
-strings = ["MaceSwap", "Mace Swap", "mace_swap", "AutoMace", "Silent Mace", "Mace Aura", "SpearSwap", "Spear Swap", "StunSlam", "Stun Slam", "Failed to switch to mace after axe!"]
+strings = ["MaceSwap", "Mace Swap", "mace_swap", "AutoMace", "Silent Mace", "Mace Aura", "SpearSwap", "Spear Swap", "StunSlam", "Stun Slam", "Failed to switch to mace after axe!", "AutoElytraMace", "AntiDivebomb"]
 
 [[module]]
 name = "W-Tap"
@@ -85,7 +85,7 @@ strings = ["AutoCrystal", "Auto Crystal", "CrystalAura", "Crystal Aura", "AutoHi
 [[module]]
 name = "Auto Anchor"
 weight = 3
-strings = ["AutoAnchor", "Auto Anchor", "AnchorAura", "AnchorTweaks", "DoubleAnchor", "Double Anchor", "SafeAnchor", "Safe Anchor", "AirAnchor", "Anchor Macro", "anchorMacro", "Anchor Exploder", "MarlowAnchor", "Places two anchors for massive damage"]
+strings = ["AutoAnchor", "Auto Anchor", "AnchorAura", "AnchorTweaks", "DoubleAnchor", "Double Anchor", "SafeAnchor", "Safe Anchor", "AirAnchor", "Anchor Macro", "anchorMacro", "Anchor Exploder", "MarlowAnchor", "Places two anchors for massive damage", "AnchorMacro", "AirAnchorModule"]
 
 [[module]]
 name = "Bed Aura"
@@ -95,17 +95,17 @@ strings = ["BedAura", "AutoBed", "BedBomb", "Bed Macro"]
 [[module]]
 name = "Auto Totem"
 weight = 3
-strings = ["AutoTotem", "Auto Totem", "InventoryTotem", "Inventory Totem", "HoverTotem", "Hover Totem", "LegitTotem", "Force Totem", "Auto Retotem", "OffhandTotem", "Totem Offhand", "TotemSwitch", "REOFFHAND_TOTEM", "Totem Hit", "InventoryTotemLegit"]
+strings = ["AutoTotem", "Auto Totem", "InventoryTotem", "Inventory Totem", "HoverTotem", "Hover Totem", "LegitTotem", "Force Totem", "Auto Retotem", "OffhandTotem", "Totem Offhand", "TotemSwitch", "REOFFHAND_TOTEM", "Totem Hit", "InventoryTotemLegit", "AutoTotemGuard", "TotemHit"]
 
 [[module]]
 name = "Auto Double Hand"
 weight = 3
-strings = ["AutoDoubleHand", "Auto Double Hand"]
+strings = ["AutoDoubleHand", "Auto Double Hand", "AutoDhand"]
 
 [[module]]
 name = "Auto Pot"
 weight = 2
-strings = ["AutoPot", "Auto Pot", "AutoPotRefill", "auto_pot_refill", "AutoNethPot", "healPotSlot", "speedPotSlot", "strengthPotSlot", "throwpot##"]
+strings = ["AutoPot", "Auto Pot", "AutoPotRefill", "auto_pot_refill", "AutoNethPot", "healPotSlot", "speedPotSlot", "strengthPotSlot", "throwpot##", "PotRefill", "HoverPot"]
 
 [[module]]
 name = "Auto Armor"
@@ -120,17 +120,17 @@ strings = ["AutoClicker", "Auto Clicker", "Click Simulation", "jitterclick", "Ji
 [[module]]
 name = "Fast Place"
 weight = 2
-strings = ["FastPlace", "Fast Place", "Place blocks faster", "No Break Delay", "NoJumpDelay", "No Jump Delay"]
+strings = ["FastPlace", "Fast Place", "Place blocks faster", "No Break Delay", "NoJumpDelay", "No Jump Delay", "NoBreakDelay"]
 
 [[module]]
 name = "Key Pearl"
 weight = 2
-strings = ["KeyPearl", "Key Pearl", "key_pearl", "AutoPearl"]
+strings = ["KeyPearl", "Key Pearl", "key_pearl", "AutoPearl", "PearlMacro", "PearlCharge", "PearlCatch"]
 
 [[module]]
 name = "Web Macro"
 weight = 2
-strings = ["WebMacro", "Web Macro", "AutoWeb", "Auto Web", "auto_web"]
+strings = ["WebMacro", "Web Macro", "AutoWeb", "Auto Web", "auto_web", "WebBreaker"]
 
 [[module]]
 name = "Chest Stealer"
@@ -145,7 +145,7 @@ strings = ["InventoryMove", "InvMove", "FakeInv"]
 [[module]]
 name = "Elytra Swap"
 weight = 1
-strings = ["ElytraSwap", "Elytra Swap", "AutoFirework"]
+strings = ["ElytraSwap", "Elytra Swap", "AutoFirework", "AutoElytra"]
 
 [[module]]
 name = "Fly"
@@ -170,12 +170,12 @@ strings = ["NoSlow", "NoSlowdown"]
 [[module]]
 name = "Scaffold"
 weight = 3
-strings = ["Scaffold", "ScaffoldWalk", "FastBridge", "Fast Bridge", "Bridge Assist", "AutoBridge"]
+strings = ["Scaffold", "ScaffoldWalk", "FastBridge", "Fast Bridge", "Bridge Assist", "AutoBridge", "SafeWalk"]
 
 [[module]]
 name = "ESP"
 weight = 2
-strings = ["PlayerESP", "Player ESP", "StorageESP", "Storage ESP", "BlockESP", "EntityESP", "Entity ESP", "Target HUD"]
+strings = ["PlayerESP", "Player ESP", "StorageESP", "Storage ESP", "BlockESP", "EntityESP", "Entity ESP", "Target HUD", "Effectesp"]
 
 [[module]]
 name = "X-Ray"
@@ -190,7 +190,7 @@ strings = ["Nuker", "NukerLegit", "InstantBreak"]
 [[module]]
 name = "Fake Lag"
 weight = 3
-strings = ["FakeLag", "Fake Lag", "PingSpoof", "Ping Spoof"]
+strings = ["FakeLag", "Fake Lag", "PingSpoof", "Ping Spoof", "Fakelag", "Blink"]
 
 [[module]]
 name = "Pack Spoof"
@@ -200,7 +200,7 @@ strings = ["PackSpoof", "Pack Spoof"]
 [[module]]
 name = "Self Destruct"
 weight = 4
-strings = ["Self Destruct", "Generic Selfdestruct", "String Cleaner", "Anti SS Tool", "USN Journal Cleaner", "Delete USN Journal", "player recently self destructed"]
+strings = ["Self Destruct", "Generic Selfdestruct", "String Cleaner", "Anti SS Tool", "USN Journal Cleaner", "Delete USN Journal", "player recently self destructed", "SelfDestruct", "LogCleaner"]
 
 [[module]]
 name = "Disabler"
@@ -211,3 +211,38 @@ strings = ["GrimDisabler", "Disabler", "Stray Bypass", "Donut SMP Bypass", "Auth
 name = "Replace Mod"
 weight = 4
 strings = ["Replace Mod", "ReplaceMod"]
+
+[[module]]
+name = "Cart Macro"
+weight = 3
+strings = ["CartMacro", "Cart Macro", "InstaCart", "XbowCart", "CartRefill"]
+
+[[module]]
+name = "Item Macro"
+weight = 2
+strings = ["LavaMacro", "Lava Macro", "Lungemacro", "LungeMacro", "AutoWindCharge", "WindChargeKey"]
+
+[[module]]
+name = "Auto Shield"
+weight = 2
+strings = ["AutoShield", "Auto Shield"]
+
+[[module]]
+name = "Auto Weapon"
+weight = 1
+strings = ["AutoSword", "Auto Sword", "AutoTool"]
+
+[[module]]
+name = "Crystal Optimizer"
+weight = 1
+strings = ["CrystalOptimizer"]
+
+[[module]]
+name = "Strafe"
+weight = 2
+strings = ["Strafe", "TargetStrafe"]
+
+[[module]]
+name = "Snap Tap"
+weight = 1
+strings = ["SnapTap", "Snap Tap"]
