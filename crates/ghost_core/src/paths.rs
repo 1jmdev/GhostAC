@@ -5,10 +5,11 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use crate::system::SystemSnapshot;
+use crate::system::{ProcessRecord, SystemSnapshot};
 
 #[cfg(windows)]
 const DEFAULT_SYSTEM_DRIVE: char = 'C';
+const GAME_DIRECTORY_FLAG: &str = "--gameDir";
 
 /// Home directory of the inspected user, resolving `sudo` to the invoking user on Linux.
 pub fn home() -> PathBuf {
@@ -42,6 +43,15 @@ pub fn minecraft() -> PathBuf {
     } else {
         home().join(".minecraft")
     }
+}
+
+/// Game directory of `process`: `--gameDir`, else its working directory, else the default root.
+pub fn game_directory(process: &ProcessRecord) -> PathBuf {
+    process
+        .argument(GAME_DIRECTORY_FLAG)
+        .map(PathBuf::from)
+        .or_else(|| process.working_directory.clone())
+        .unwrap_or_else(minecraft)
 }
 
 pub fn temp() -> PathBuf {
@@ -84,7 +94,7 @@ pub fn game_directories(system: &SystemSnapshot) -> Vec<PathBuf> {
     directories.extend(
         system
             .game_processes()
-            .filter_map(|process| process.argument("--gameDir"))
+            .filter_map(|process| process.argument(GAME_DIRECTORY_FLAG))
             .map(PathBuf::from),
     );
     directories.retain(|directory| directory.is_dir());

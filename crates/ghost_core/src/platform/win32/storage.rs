@@ -113,7 +113,7 @@ pub fn change_time(path: &Path) -> Option<u64> {
 }
 
 /// Handles held by other processes are not enumerated on Windows, so the answer is unknown.
-pub fn open_files(_pid: u32) -> Option<Vec<PathBuf>> {
+pub fn open_files(_pid: u32) -> Option<Vec<(PathBuf, PathBuf)>> {
     None
 }
 

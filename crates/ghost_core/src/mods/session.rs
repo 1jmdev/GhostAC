@@ -23,7 +23,6 @@ use crate::{
 };
 
 const MOD_DIRECTORY: &str = "mods";
-const GAME_DIRECTORY_FLAG: &str = "--gameDir";
 const ARCHIVE_EXTENSION: &str = ".jar";
 const DISABLED_ARCHIVE_EXTENSION: &str = ".jar.disabled";
 
@@ -62,13 +61,9 @@ pub fn inspect(context: &Context) -> (Option<GameSession>, Vec<Finding>) {
     let Some(process) = context.system.active_game() else {
         return (None, Vec::new());
     };
-    let game_directory = process
-        .argument(GAME_DIRECTORY_FLAG)
-        .map(PathBuf::from)
-        .or_else(|| process.working_directory.clone())
-        .unwrap_or_else(paths::minecraft);
-    let open: Option<HashSet<PathBuf>> =
-        platform::open_files(process.pid).map(|files| files.into_iter().collect());
+    let game_directory = paths::game_directory(process);
+    let open: Option<HashSet<PathBuf>> = platform::open_files(process.pid)
+        .map(|files| files.into_iter().map(|(_, target)| target).collect());
     let mut mods = installed(
         &game_directory.join(MOD_DIRECTORY),
         process.start_time,

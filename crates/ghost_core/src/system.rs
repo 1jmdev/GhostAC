@@ -10,7 +10,7 @@ use std::{
     time::SystemTime,
 };
 
-use jiff::Timestamp;
+use jiff::{Timestamp, civil::Date, tz::TimeZone};
 #[cfg(windows)]
 use nt_time::FileTime;
 use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
@@ -183,4 +183,23 @@ pub fn run_command(program: &'static str, arguments: &[&str]) -> Result<String> 
         .output()
         .map_err(|source| Error::Command { program, source })?;
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+/// Local calendar date of a Unix time in the system time zone.
+pub fn local_date(unix: u64) -> Option<Date> {
+    Some(
+        Timestamp::from_second(unix as i64)
+            .ok()?
+            .to_zoned_datetime(TimeZone::system())
+            .date(),
+    )
+}
+
+/// Seconds since local midnight of a Unix time in the system time zone.
+pub fn local_seconds(unix: u64) -> Option<u32> {
+    let time = Timestamp::from_second(unix as i64)
+        .ok()?
+        .to_zoned_datetime(TimeZone::system())
+        .time();
+    Some(time.hour() as u32 * 3600 + time.minute() as u32 * 60 + time.second() as u32)
 }

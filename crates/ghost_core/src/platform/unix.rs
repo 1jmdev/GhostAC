@@ -84,14 +84,20 @@ pub fn change_time(path: &Path) -> Option<u64> {
     Some(fs::metadata(path).ok()?.ctime().max(0) as u64)
 }
 
-/// Regular files that process `pid` currently holds open.
-pub fn open_files(pid: u32) -> Option<Vec<PathBuf>> {
+/// Files that process `pid` holds open, as a readable handle path and the file it points to.
+///
+/// A replaced or deleted file keeps its content behind the handle, and its target ends in
+/// ` (deleted)`.
+pub fn open_files(pid: u32) -> Option<Vec<(PathBuf, PathBuf)>> {
     let descriptors = Process::new(pid as i32).ok()?.fd().ok()?;
     Some(
         descriptors
             .flatten()
             .filter_map(|descriptor| match descriptor.target {
-                FDTarget::Path(path) => Some(path),
+                FDTarget::Path(path) => Some((
+                    PathBuf::from(format!("/proc/{pid}/fd/{}", descriptor.fd)),
+                    path,
+                )),
                 _ => None,
             })
             .collect(),

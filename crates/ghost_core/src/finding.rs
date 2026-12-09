@@ -8,6 +8,7 @@ use crate::module::Module;
 
 const LOW_FINDINGS_FOR_SUSPICION: usize = 3;
 const EVIDENCE_LIMIT: usize = 64;
+const SAMPLE_LIMIT: usize = 8;
 
 /// Severity of a finding, ordered from least to most serious.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -191,4 +192,18 @@ impl Verdict {
             _ => base,
         }
     }
+}
+
+/// Joins the first few `items` for evidence text, noting how many more were left out.
+pub fn sample(items: impl Iterator<Item = impl AsRef<str>>) -> String {
+    let mut items = items.peekable();
+    let mut listed: Vec<String> = items
+        .by_ref()
+        .take(SAMPLE_LIMIT)
+        .map(|item| item.as_ref().to_owned())
+        .collect();
+    if items.peek().is_some() {
+        listed.push(format!("and {} more", items.count()));
+    }
+    listed.join(", ")
 }

@@ -14,7 +14,7 @@ use aho_corasick::AhoCorasick;
 use zip::{ZipArchive, result::ZipResult};
 
 use crate::{
-    finding::{Evidence, Finding, Severity},
+    finding::{Evidence, Finding, Severity, sample},
     mods::{classfile, obfuscation},
     module::Module,
     signatures::{Signatures, Subject},
@@ -36,7 +36,6 @@ const MINIMUM_RENAMED_CLASSES: usize = 3;
 const MINIMUM_ILLEGAL_CLASSES: usize = 3;
 const MINIMUM_CASE_COLLISIONS: usize = 10;
 const CASE_COLLISION_RATIO: f32 = 0.05;
-const SAMPLE_LIMIT: usize = 8;
 const JAVA_KEYWORDS: [&str; 53] = [
     "abstract",
     "assert",
@@ -477,17 +476,4 @@ fn revealed_modules<'a>(
 fn simple_name(class: &str) -> &str {
     let name = class.strip_suffix(CLASS_SUFFIX).unwrap_or(class);
     name.rsplit('/').next().unwrap_or(name)
-}
-
-fn sample(items: impl Iterator<Item = impl AsRef<str>>) -> String {
-    let mut items = items.peekable();
-    let mut listed: Vec<String> = items
-        .by_ref()
-        .take(SAMPLE_LIMIT)
-        .map(|item| item.as_ref().to_owned())
-        .collect();
-    if items.peek().is_some() {
-        listed.push(format!("and {} more", items.count()));
-    }
-    listed.join(", ")
 }
