@@ -39,6 +39,7 @@ pub struct ProcessRecord {
     pub executable: Option<PathBuf>,
     pub command: Vec<String>,
     pub environment: Vec<String>,
+    pub working_directory: Option<PathBuf>,
     pub start_time: u64,
 }
 
@@ -104,7 +105,8 @@ impl SystemSnapshot {
             ProcessRefreshKind::nothing()
                 .with_cmd(UpdateKind::Always)
                 .with_exe(UpdateKind::Always)
-                .with_environ(UpdateKind::Always),
+                .with_environ(UpdateKind::Always)
+                .with_cwd(UpdateKind::Always),
         );
         let mut processes: Vec<ProcessRecord> = system
             .processes()
@@ -116,6 +118,7 @@ impl SystemSnapshot {
                 executable: process.exe().map(Path::to_path_buf),
                 command: lossy(process.cmd()),
                 environment: lossy(process.environ()),
+                working_directory: process.cwd().map(Path::to_path_buf),
                 start_time: process.start_time(),
             })
             .collect();
@@ -132,6 +135,12 @@ impl SystemSnapshot {
 
     pub fn game_processes(&self) -> impl Iterator<Item = &ProcessRecord> {
         self.processes.iter().filter(|process| process.is_game())
+    }
+
+    /// Most recently started game process, taken as the session under inspection.
+    pub fn active_game(&self) -> Option<&ProcessRecord> {
+        self.game_processes()
+            .max_by_key(|process| process.start_time)
     }
 }
 

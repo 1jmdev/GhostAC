@@ -12,7 +12,8 @@ use crate::{
     files,
     finding::{Evidence, Finding, Severity, Verdict},
     identity::{self, Account},
-    launch_arguments, memory, mods,
+    launch_arguments, memory,
+    mods::{self, GameSession},
     module::Module,
     network, processes, redaction,
     signatures::Signatures,
@@ -55,6 +56,7 @@ pub struct Report {
     pub modules: Vec<Module>,
     pub started: u64,
     pub finished: u64,
+    pub session: Option<GameSession>,
     pub findings: Vec<Finding>,
 }
 
@@ -97,10 +99,15 @@ pub fn run(signatures: &Signatures, observer: &dyn Observer) -> Result<Report> {
         ));
     }
 
-    let results: Vec<(Module, Result<Vec<Finding>>)> = Module::ALL
-        .par_iter()
-        .map(|module| (*module, dispatch(&context, *module)))
-        .collect();
+    let (session, results): (_, Vec<(Module, Result<Vec<Finding>>)>) = rayon::join(
+        || mods::session::inspect(&system),
+        || {
+            Module::ALL
+                .par_iter()
+                .map(|module| (*module, dispatch(&context, *module)))
+                .collect()
+        },
+    );
     for (module, result) in results {
         match result {
             Ok(module_findings) => findings.extend(module_findings),
@@ -132,6 +139,7 @@ pub fn run(signatures: &Signatures, observer: &dyn Observer) -> Result<Report> {
         modules: Module::ALL.to_vec(),
         started,
         finished: system::now(),
+        session,
         findings,
     })
 }

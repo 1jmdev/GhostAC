@@ -9,10 +9,14 @@ fn redacted(detail: &str) -> String {
             boot_time: 0,
             elevated: true,
             game_processes: 0,
+            device: None,
+            player: None,
+            accounts: Vec::new(),
         },
         modules: Vec::new(),
         started: 0,
         finished: 0,
+        session: None,
         findings: vec![
             Finding::new(Module::Files, Severity::Low, "title").with_evidence(Evidence::Memory {
                 pid: 1,
