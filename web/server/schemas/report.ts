@@ -110,6 +110,31 @@ const identifiedHost = host.extend({
     accounts: z.array(account).max(64).default([]),
 })
 
+const installedMod = z.object({
+    file_name: z.string(),
+    path: z.string(),
+    size: unsigned,
+    sha1: z.string(),
+    enabled: z.boolean(),
+    release: z
+        .object({
+            project_id: z.string(),
+            version_id: z.string(),
+            version_number: z.string(),
+            title: z.string().nullable(),
+            slug: z.string().nullable(),
+        })
+        .nullable(),
+})
+
+// Reports produced by older scanners carry no game session.
+const gameSession = z.object({
+    pid: unsigned,
+    game_directory: z.string(),
+    mods: z.array(installedMod),
+    verified: z.boolean(),
+})
+
 export const findingCounts = z.partialRecord(severity, z.number())
 
 export const report = z.object({
@@ -118,6 +143,7 @@ export const report = z.object({
     modules: z.array(inspectionModule),
     started: unsigned,
     finished: unsigned,
+    session: gameSession.nullish(),
     findings: z.array(finding),
 })
 
@@ -128,4 +154,6 @@ export type InspectionModule = z.infer<typeof inspectionModule>
 export type SessionVerdict = z.infer<typeof sessionVerdict>
 export type Finding = z.infer<typeof finding>
 export type Evidence = z.infer<typeof evidence>
+export type InstalledMod = z.infer<typeof installedMod>
+export type GameSession = z.infer<typeof gameSession>
 export type Report = z.infer<typeof report>
