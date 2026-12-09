@@ -1,23 +1,30 @@
 //! Volume serial and device mapping, and Authenticode verification of files.
 
 use std::{
+    ffi::c_void,
+    fs::OpenOptions,
     iter, mem,
-    os::windows::ffi::OsStrExt,
+    os::windows::{ffi::OsStrExt, fs::OpenOptionsExt, io::AsRawHandle},
     path::{Path, PathBuf},
 };
 
 use windows::{
     Win32::{
-        Foundation::HWND,
+        Foundation::{HANDLE, HWND},
         Security::WinTrust::{
             WINTRUST_ACTION_GENERIC_VERIFY_V2, WINTRUST_DATA, WINTRUST_DATA_0, WINTRUST_FILE_INFO,
             WTD_CACHE_ONLY_URL_RETRIEVAL, WTD_CHOICE_FILE, WTD_REVOKE_NONE, WTD_STATEACTION_CLOSE,
             WTD_STATEACTION_VERIFY, WTD_UI_NONE, WinVerifyTrust,
         },
-        Storage::FileSystem::{GetLogicalDrives, GetVolumeInformationW, QueryDosDeviceW},
+        Storage::FileSystem::{
+            FILE_BASIC_INFO, FILE_READ_ATTRIBUTES, FileBasicInfo, GetFileInformationByHandleEx,
+            GetLogicalDrives, GetVolumeInformationW, QueryDosDeviceW,
+        },
     },
     core::PCWSTR,
 };
+
+use crate::system;
 
 const DEVICE_CAPACITY: usize = 512;
 const VOLUME_PREFIX: &str = "\\VOLUME{";
@@ -80,6 +87,34 @@ pub fn resolve(volumes: &[Volume], path: &str) -> Option<PathBuf> {
             .starts_with('\\')
             .then(|| PathBuf::from(format!("{}:{remainder}", volume.letter)))
     })
+}
+
+/// Unix seconds of the last NTFS change of `path`, which a rename updates.
+pub fn change_time(path: &Path) -> Option<u64> {
+    let file = OpenOptions::new()
+        .access_mode(FILE_READ_ATTRIBUTES.0)
+        .open(path)
+        .ok()?;
+    let mut information = FILE_BASIC_INFO::default();
+    // SAFETY: the handle stays open for the call and `information` is a writable
+    // FILE_BASIC_INFO whose exact size is passed.
+    unsafe {
+        GetFileInformationByHandleEx(
+            HANDLE(file.as_raw_handle()),
+            FileBasicInfo,
+            (&raw mut information).cast::<c_void>(),
+            mem::size_of::<FILE_BASIC_INFO>() as u32,
+        )
+    }
+    .ok()?;
+    Some(system::filetime_to_unix(
+        information.ChangeTime.max(0) as u64
+    ))
+}
+
+/// Handles held by other processes are not enumerated on Windows, so the answer is unknown.
+pub fn open_files(_pid: u32) -> Option<Vec<PathBuf>> {
+    None
 }
 
 /// Verifies the embedded Authenticode signature of `path` without network revocation checks.

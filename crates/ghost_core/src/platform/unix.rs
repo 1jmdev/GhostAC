@@ -1,8 +1,13 @@
 //! Linux implementations based on procfs.
 
-use std::{fs::File, io, os::unix::fs::FileExt, path::PathBuf};
+use std::{
+    fs::{self, File},
+    io,
+    os::unix::fs::{FileExt, MetadataExt},
+    path::{Path, PathBuf},
+};
 
-use procfs::process::{MMPermissions, MMapPath, MemoryMap, Process};
+use procfs::process::{FDTarget, MMPermissions, MMapPath, MemoryMap, Process};
 
 use crate::memory::Region;
 
@@ -72,4 +77,23 @@ pub fn is_elevated() -> bool {
 pub fn tracer(pid: u32) -> Option<u32> {
     let status = Process::new(pid as i32).ok()?.status().ok()?;
     (status.tracerpid != 0).then_some(status.tracerpid as u32)
+}
+
+/// Unix seconds of the last inode change of `path`, which a rename updates.
+pub fn change_time(path: &Path) -> Option<u64> {
+    Some(fs::metadata(path).ok()?.ctime().max(0) as u64)
+}
+
+/// Regular files that process `pid` currently holds open.
+pub fn open_files(pid: u32) -> Option<Vec<PathBuf>> {
+    let descriptors = Process::new(pid as i32).ok()?.fd().ok()?;
+    Some(
+        descriptors
+            .flatten()
+            .filter_map(|descriptor| match descriptor.target {
+                FDTarget::Path(path) => Some(path),
+                _ => None,
+            })
+            .collect(),
+    )
 }
