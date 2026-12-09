@@ -85,7 +85,13 @@ export function ReportView({
     const flagged = report.findings.filter(
         (finding) => finding.severity !== "informational"
     )
-    const loaded = new Set(report.session?.mods.map(({ path }) => path))
+    const loaded = new Set(
+        report.session?.mods
+            .filter(
+                (mod) => mod.enabled || mod.loaded || mod.disabled_in_session
+            )
+            .map(({ path }) => path)
+    )
     const inGame = (finding: Finding) =>
         RUNTIME_MODULES.has(finding.module) || loaded.has(finding.target ?? "")
     const running = flagged.filter(inGame)
