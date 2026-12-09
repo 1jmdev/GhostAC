@@ -146,13 +146,6 @@ fn assess(context: &Context, candidate: &Candidate, published: bool) -> Vec<Find
     };
     let mut findings = Vec::new();
 
-    if name.ends_with(DISABLED_SUFFIX) {
-        findings.push(
-            Finding::new(Module::Mods, Severity::Low, format!("Disabled mod {name}"))
-                .with_evidence(file_evidence(None)),
-        );
-    }
-
     let report = match archive::analyze(context.signatures, &candidate.bytes, path) {
         Ok(report) => report,
         Err(error) => {
@@ -227,6 +220,12 @@ fn assess(context: &Context, candidate: &Candidate, published: bool) -> Vec<Find
         });
     }
     findings.extend(matches);
+    // Launchers disable mods by renaming them, and the loader never reads disabled files.
+    if name.ends_with(DISABLED_SUFFIX) {
+        findings
+            .iter_mut()
+            .for_each(|finding| finding.severity = finding.severity.min(Severity::Medium));
+    }
     findings
 }
 

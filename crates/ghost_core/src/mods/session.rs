@@ -1,6 +1,7 @@
 //! Mods installed in the game directory of the running Minecraft session.
 
 use std::{
+    collections::HashSet,
     fs,
     path::{Path, PathBuf},
 };
@@ -11,13 +12,14 @@ use serde::Serialize;
 use crate::{
     context::Context,
     error::Result,
-    finding::Finding,
+    finding::{Evidence, Finding, Severity},
     identity::sha1_hex,
     mods::{
         integrity,
         modrinth::{self, ModrinthRelease},
     },
-    paths,
+    module::Module,
+    paths, platform,
 };
 
 const MOD_DIRECTORY: &str = "mods";
@@ -42,12 +44,20 @@ pub struct InstalledMod {
     pub path: PathBuf,
     pub size: u64,
     pub sha1: String,
+    /// Whether the loader picks the file up; launchers disable mods by appending `.disabled`.
     pub enabled: bool,
+    /// Unix seconds of the last rename or other metadata change.
+    pub changed: Option<u64>,
+    /// Disabled after the game started, typically right before an inspection.
+    pub disabled_in_session: bool,
+    /// Whether the game process holds the file open; unknown where handles are not enumerated.
+    pub loaded: Option<bool>,
     pub release: Option<ModrinthRelease>,
 }
 
-/// Locates the active game session, checks each of its mods against Modrinth, and inspects
-/// the structure of every mod that Modrinth does not publish.
+/// Locates the active game session, checks each of its mods against Modrinth, inspects the
+/// structure of every enabled mod that Modrinth does not publish, and reports mods disabled
+/// while the game was running.
 pub fn inspect(context: &Context) -> (Option<GameSession>, Vec<Finding>) {
     let Some(process) = context.system.active_game() else {
         return (None, Vec::new());
@@ -57,7 +67,14 @@ pub fn inspect(context: &Context) -> (Option<GameSession>, Vec<Finding>) {
         .map(PathBuf::from)
         .or_else(|| process.working_directory.clone())
         .unwrap_or_else(paths::minecraft);
-    let mut mods = installed(&game_directory.join(MOD_DIRECTORY)).unwrap_or_default();
+    let open: Option<HashSet<PathBuf>> =
+        platform::open_files(process.pid).map(|files| files.into_iter().collect());
+    let mut mods = installed(
+        &game_directory.join(MOD_DIRECTORY),
+        process.start_time,
+        open.as_ref(),
+    )
+    .unwrap_or_default();
     mods.sort_unstable_by(|left, right| left.file_name.cmp(&right.file_name));
     let hashes: Vec<String> = mods.iter().map(|entry| entry.sha1.clone()).collect();
     let releases = modrinth::releases(&hashes);
@@ -67,13 +84,9 @@ pub fn inspect(context: &Context) -> (Option<GameSession>, Vec<Finding>) {
         .for_each(|entry| entry.release = releases.remove(&entry.sha1));
     let findings = mods
         .par_iter()
-        .filter(|entry| entry.release.is_none())
         .flat_map_iter(|entry| {
-            let findings = fs::read(&entry.path)
-                .map(|bytes| integrity::inspect(context.signatures, &bytes, &entry.path))
-                .unwrap_or_default();
             let target = entry.path.display().to_string();
-            findings
+            assess(context, entry)
                 .into_iter()
                 .map(move |finding| finding.with_target(target.clone()))
         })
@@ -87,7 +100,53 @@ pub fn inspect(context: &Context) -> (Option<GameSession>, Vec<Finding>) {
     (Some(session), findings)
 }
 
-fn installed(directory: &Path) -> Result<Vec<InstalledMod>> {
+fn assess(context: &Context, entry: &InstalledMod) -> Vec<Finding> {
+    let disabled = |severity: Severity, title: String| {
+        let finding = Finding::new(Module::Mods, severity, title)
+            .with_evidence(Evidence::file(&entry.path, entry.changed));
+        vec![match entry.changed {
+            Some(changed) => finding.with_timestamp(changed),
+            None => finding,
+        }]
+    };
+    match entry {
+        InstalledMod {
+            enabled: false,
+            loaded: Some(true),
+            ..
+        } => disabled(
+            Severity::Critical,
+            format!(
+                "{} is disabled but still loaded by the game",
+                entry.file_name
+            ),
+        ),
+        InstalledMod {
+            enabled: false,
+            disabled_in_session: true,
+            ..
+        } => disabled(
+            Severity::High,
+            format!(
+                "{} was disabled while the game was running",
+                entry.file_name
+            ),
+        ),
+        InstalledMod { enabled: false, .. }
+        | InstalledMod {
+            release: Some(_), ..
+        } => Vec::new(),
+        _ => fs::read(&entry.path)
+            .map(|bytes| integrity::inspect(context.signatures, &bytes, &entry.path))
+            .unwrap_or_default(),
+    }
+}
+
+fn installed(
+    directory: &Path,
+    started: u64,
+    open: Option<&HashSet<PathBuf>>,
+) -> Result<Vec<InstalledMod>> {
     let paths: Vec<PathBuf> = fs::read_dir(directory)?
         .flatten()
         .map(|entry| entry.path())
@@ -102,12 +161,16 @@ fn installed(directory: &Path) -> Result<Vec<InstalledMod>> {
                 return None;
             }
             let bytes = fs::read(&path).ok()?;
+            let changed = platform::change_time(&path);
             Some(InstalledMod {
                 file_name,
                 size: bytes.len() as u64,
                 sha1: sha1_hex(&bytes),
-                path,
                 enabled,
+                changed,
+                disabled_in_session: !enabled && changed.is_some_and(|changed| changed >= started),
+                loaded: open.map(|files| files.contains(&path)),
+                path,
                 release: None,
             })
         })
