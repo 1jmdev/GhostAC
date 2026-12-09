@@ -29,6 +29,7 @@ const RUNTIME_MODULES = new Set([
     "memory",
     "launch_arguments",
     "processes",
+    "logs",
     "network",
     "bypass",
 ])
@@ -96,6 +97,7 @@ export function ReportView({
         RUNTIME_MODULES.has(finding.module) || loaded.has(finding.target ?? "")
     const running = flagged.filter(inGame)
     const stored = flagged.filter((finding) => !inGame(finding))
+    const logs = flagged.filter((finding) => finding.module === "logs")
     const notes = report.findings.filter(
         (finding) => finding.severity === "informational"
     )
@@ -146,10 +148,11 @@ export function ReportView({
                     <TabsTab value="mods">
                         Mods ({report.session?.mods.length ?? 0})
                     </TabsTab>
+                    <TabsTab value="logs">Logs ({logs.length})</TabsTab>
                 </TabsList>
                 <TabsPanel value="game">
                     <FindingList
-                        description="Loaded into the game while it was running: injected code, cheat processes, launch arguments, network activity and the mods of the running instance."
+                        description="Loaded into the game while it was running: injected code, cheat processes, launch arguments, network activity, game logs and the mods of the running instance."
                         emphasis
                         findings={running}
                         title="In-game findings"
@@ -165,6 +168,14 @@ export function ReportView({
                 </TabsPanel>
                 <TabsPanel value="mods">
                     <ModList findings={flagged} session={report.session} />
+                </TabsPanel>
+                <TabsPanel value="logs">
+                    <FindingList
+                        description="Game logs checked for cheat signatures and for signs of editing: timestamps out of order, a rewritten or replaced file, entries missing from the mod list, and lines that only survive in debug.log or the original file the game still holds open."
+                        emphasis
+                        findings={logs}
+                        title="Game logs"
+                    />
                 </TabsPanel>
             </Tabs>
             {notes.length > 0 && (

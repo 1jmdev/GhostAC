@@ -25,6 +25,7 @@ export const MODULES: Record<InspectionModule, string> = {
     launch_arguments: "Launch arguments",
     processes: "Processes",
     mods: "Mods",
+    logs: "Game logs",
     files: "Files",
     artifacts: "Artifacts",
     network: "Network",
