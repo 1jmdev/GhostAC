@@ -116,6 +116,9 @@ const installedMod = z.object({
     size: unsigned,
     sha1: z.string(),
     enabled: z.boolean(),
+    changed: unsigned.nullish(),
+    disabled_in_session: z.boolean().default(false),
+    loaded: z.boolean().nullish(),
     release: z
         .object({
             project_id: z.string(),
