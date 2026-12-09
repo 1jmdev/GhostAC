@@ -1,4 +1,4 @@
-import type { SessionVerdict } from "@schemas/report"
+import type { Finding, SessionVerdict } from "@schemas/report"
 import type { SharedSession } from "@schemas/session"
 import { useQuery } from "@tanstack/react-query"
 import {
@@ -85,12 +85,11 @@ export function ReportView({
     const flagged = report.findings.filter(
         (finding) => finding.severity !== "informational"
     )
-    const running = flagged.filter((finding) =>
-        RUNTIME_MODULES.has(finding.module)
-    )
-    const stored = flagged.filter(
-        (finding) => !RUNTIME_MODULES.has(finding.module)
-    )
+    const loaded = new Set(report.session?.mods.map(({ path }) => path))
+    const inGame = (finding: Finding) =>
+        RUNTIME_MODULES.has(finding.module) || loaded.has(finding.target ?? "")
+    const running = flagged.filter(inGame)
+    const stored = flagged.filter((finding) => !inGame(finding))
     const notes = report.findings.filter(
         (finding) => finding.severity === "informational"
     )
@@ -144,7 +143,7 @@ export function ReportView({
                 </TabsList>
                 <TabsPanel value="game">
                     <FindingList
-                        description="Loaded into the game while it was running: injected code, cheat processes, launch arguments and network activity."
+                        description="Loaded into the game while it was running: injected code, cheat processes, launch arguments, network activity and the mods of the running instance."
                         emphasis
                         findings={running}
                         title="In-game findings"
@@ -159,7 +158,7 @@ export function ReportView({
                     />
                 </TabsPanel>
                 <TabsPanel value="mods">
-                    <ModList session={report.session} />
+                    <ModList findings={flagged} session={report.session} />
                 </TabsPanel>
             </Tabs>
             {notes.length > 0 && (
