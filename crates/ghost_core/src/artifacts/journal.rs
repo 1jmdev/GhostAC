@@ -1,4 +1,4 @@
-//! USN journal review: deleted Prefetch files and JARs replaced during the session.
+//! USN journal review: deleted Prefetch files, JARs replaced during the session, and edited game logs.
 
 use std::collections::HashSet;
 
@@ -9,8 +9,14 @@ use crate::{
     context::Context,
     finding::{Evidence, Finding, Severity},
     module::Module,
-    paths,
+    paths, system,
 };
+
+const LIVE_LOGS: [&str; 2] = ["latest.log", "debug.log"];
+const ARCHIVED_LOG_SUFFIX: &str = ".log.gz";
+const LOG_DIRECTORY: &str = "logs";
+/// log4j rolls the previous log over during the first moments of a launch.
+const ROLLOVER_WINDOW: u64 = 60;
 
 #[derive(Default)]
 struct Observations {
@@ -19,6 +25,10 @@ struct Observations {
     jars_removed_in_game: Vec<(String, u64)>,
     jars_modified_in_game: Vec<(String, u64)>,
     renamed_to_jar: Vec<(String, u64)>,
+    logs_truncated_in_game: Vec<(String, u64)>,
+    logs_overwritten_in_game: Vec<(String, u64)>,
+    logs_replaced_in_game: Vec<(String, u64)>,
+    archived_logs_deleted: Vec<(String, u64)>,
     client_files: Vec<(String, String, u64)>,
 }
 
@@ -49,15 +59,28 @@ fn observe(context: &Context) -> Result<Observations, UsnError> {
     // Querying first guarantees the iterator below never creates a journal on a volume without one.
     journal.query()?;
     let resolver = volume.path_resolver();
+    let game_logs: Vec<String> = paths::game_directories(context.system)
+        .iter()
+        .map(|directory| {
+            directory
+                .join(LOG_DIRECTORY)
+                .to_string_lossy()
+                .to_ascii_lowercase()
+        })
+        .collect();
     let mut seen = HashSet::new();
     let mut observations = Observations::default();
 
     for entry in journal.try_iter()?.flatten() {
         let timestamp = entry.time.to_unix_seconds().max(0) as u64;
         let name = entry.file_name.to_string_lossy();
-        let Some(extension) = tracked_extension(&name).filter(|_| timestamp >= boot) else {
+        let lowercase = name.to_ascii_lowercase();
+        let live_log = LIVE_LOGS.contains(&lowercase.as_str());
+        let archived_log = lowercase.ends_with(ARCHIVED_LOG_SUFFIX);
+        let extension = tracked_extension(&name);
+        if timestamp < boot || !(live_log || archived_log || extension.is_some()) {
             continue;
-        };
+        }
         let deleted = entry
             .reason
             .intersects(UsnReason::FILE_DELETE | UsnReason::RENAME_OLD_NAME);
@@ -79,7 +102,28 @@ fn observe(context: &Context) -> Result<Observations, UsnError> {
                 .client_files
                 .push((client.name.clone(), detail.0.clone(), timestamp));
         }
-        match extension.as_str() {
+        if (live_log || archived_log)
+            && game_logs
+                .iter()
+                .any(|logs| detail.0.to_ascii_lowercase().starts_with(logs.as_str()))
+        {
+            // A rollover after midnight replaces latest.log legitimately.
+            let in_session = game_start.is_some_and(|start| {
+                timestamp >= start + ROLLOVER_WINDOW
+                    && system::local_date(timestamp) == system::local_date(start)
+            });
+            let truncated = entry.reason.contains(UsnReason::DATA_TRUNCATION);
+            let overwritten = entry.reason.contains(UsnReason::DATA_OVERWRITE);
+            match (live_log, in_session) {
+                (true, true) if truncated => observations.logs_truncated_in_game.push(detail),
+                (true, true) if deleted => observations.logs_replaced_in_game.push(detail),
+                (true, true) if overwritten => observations.logs_overwritten_in_game.push(detail),
+                (false, _) if deleted => observations.archived_logs_deleted.push(detail),
+                _ => {}
+            }
+            continue;
+        }
+        match extension.as_deref().unwrap_or_default() {
             "pf" if deleted => observations.prefetch_deleted.push(detail),
             "jar" if deleted && in_game => observations.jars_removed_in_game.push(detail),
             "jar" if deleted => observations.jars_removed.push(detail),
@@ -117,6 +161,26 @@ fn summarize(observations: Observations) -> Vec<Finding> {
             Severity::Low,
             "Files renamed to JAR since boot",
             observations.renamed_to_jar,
+        ),
+        (
+            Severity::High,
+            "Game logs shortened while the game was running",
+            observations.logs_truncated_in_game,
+        ),
+        (
+            Severity::High,
+            "Game logs deleted or replaced while the game was running",
+            observations.logs_replaced_in_game,
+        ),
+        (
+            Severity::Medium,
+            "Game logs overwritten while the game was running",
+            observations.logs_overwritten_in_game,
+        ),
+        (
+            Severity::Medium,
+            "Archived game logs deleted since boot",
+            observations.archived_logs_deleted,
         ),
     ]
     .into_iter()
