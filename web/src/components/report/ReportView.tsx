@@ -10,11 +10,13 @@ import {
 import { ErrorState, Loading } from "@/components/layout/States"
 import { FindingItem } from "@/components/report/FindingItem"
 import { FindingList } from "@/components/report/FindingList"
+import { ModList } from "@/components/report/ModList"
 import {
     Collapsible,
     CollapsiblePanel,
     CollapsibleTrigger,
 } from "@/components/ui/collapsible"
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 import { api } from "@/lib/api"
 import {
     countOf,
@@ -132,17 +134,34 @@ export function ReportView({
                     ))}
                 </dl>
             </section>
-            <FindingList
-                description="Loaded into the game while it was running: injected code, cheat processes, launch arguments and network activity."
-                emphasis
-                findings={running}
-                title="In-game findings"
-            />
-            <FindingList
-                description="Present on disk but not necessarily in use: mods in other profiles, downloaded clients and traces of past execution."
-                findings={stored}
-                title="File findings"
-            />
+            <Tabs className="gap-6" defaultValue="game">
+                <TabsList className="w-full">
+                    <TabsTab value="game">In-game ({running.length})</TabsTab>
+                    <TabsTab value="files">Files ({stored.length})</TabsTab>
+                    <TabsTab value="mods">
+                        Mods ({report.session?.mods.length ?? 0})
+                    </TabsTab>
+                </TabsList>
+                <TabsPanel value="game">
+                    <FindingList
+                        description="Loaded into the game while it was running: injected code, cheat processes, launch arguments and network activity."
+                        emphasis
+                        findings={running}
+                        title="In-game findings"
+                    />
+                </TabsPanel>
+                <TabsPanel value="files">
+                    <FindingList
+                        description="Present on disk but not necessarily in use: mods in other profiles, downloaded clients and traces of past execution."
+                        emphasis
+                        findings={stored}
+                        title="File findings"
+                    />
+                </TabsPanel>
+                <TabsPanel value="mods">
+                    <ModList session={report.session} />
+                </TabsPanel>
+            </Tabs>
             {notes.length > 0 && (
                 <Collapsible className="flex flex-col gap-3">
                     <CollapsibleTrigger className="group flex cursor-pointer items-center gap-2 self-start text-muted-foreground text-sm hover:text-foreground">
