@@ -1,16 +1,14 @@
 //! Mod discovery, verification, and per-archive findings.
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::HashSet,
     fs,
     io::Read,
     path::{Path, PathBuf},
     sync::atomic::{AtomicUsize, Ordering},
-    time::Duration,
 };
 
 use rayon::prelude::*;
-use serde::{Serialize, de::IgnoredAny};
 use walkdir::{DirEntry, WalkDir};
 
 use crate::{
@@ -19,7 +17,7 @@ use crate::{
     finding::{Evidence, Finding, Severity},
     identity::sha1_hex,
     launch_arguments,
-    mods::{archive, logs, obfuscation},
+    mods::{archive, logs, modrinth, obfuscation},
     module::Module,
     paths,
     signatures::SourceRating,
@@ -32,17 +30,7 @@ const DISABLED_SUFFIX: &str = ".disabled";
 const ZIP_SIGNATURE: &[u8] = b"PK\x03\x04";
 const HOLLOW_CLASS_LIMIT: usize = 3;
 const ARCHIVE_SIZE_LIMIT: u64 = 256 << 20;
-const ENDPOINT: &str = "https://api.modrinth.com/v2/version_files";
-const USER_AGENT: &str = concat!("GhostAnticheat/", env!("CARGO_PKG_VERSION"));
-const TIMEOUT: Duration = Duration::from_secs(20);
-const ALGORITHM: &str = "sha1";
 const ORIGIN_KEYS: [&str; 2] = ["HostUrl=", "ReferrerUrl="];
-
-#[derive(Serialize)]
-struct Request<'a> {
-    hashes: &'a [String],
-    algorithm: &'static str,
-}
 
 struct Candidate {
     path: PathBuf,
@@ -86,17 +74,19 @@ pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
         .iter()
         .map(|candidate| candidate.hash.clone())
         .collect();
-    let published = published(&hashes).unwrap_or_else(|error| {
-        findings.push(
-            Finding::new(
-                Module::Mods,
-                Severity::Informational,
-                "Modrinth verification unavailable",
-            )
-            .with_evidence(Evidence::error(error)),
-        );
-        HashSet::new()
-    });
+    let published: HashSet<String> = modrinth::releases(&hashes)
+        .map(|releases| releases.into_keys().collect())
+        .unwrap_or_else(|error| {
+            findings.push(
+                Finding::new(
+                    Module::Mods,
+                    Severity::Informational,
+                    "Modrinth verification unavailable",
+                )
+                .with_evidence(Evidence::error(error)),
+            );
+            HashSet::new()
+        });
 
     let completed = AtomicUsize::new(0);
     let total = candidates.len().max(1);
@@ -294,25 +284,4 @@ fn download_origin(path: &Path) -> Option<String> {
             .find_map(|line| line.trim().strip_prefix(key))
             .map(str::to_owned)
     })
-}
-
-/// Returns the subset of `hashes` that belong to files published on Modrinth.
-fn published(hashes: &[String]) -> Result<HashSet<String>> {
-    if hashes.is_empty() {
-        return Ok(HashSet::new());
-    }
-    let client = reqwest::blocking::Client::builder()
-        .user_agent(USER_AGENT)
-        .timeout(TIMEOUT)
-        .build()?;
-    let versions: HashMap<String, IgnoredAny> = client
-        .post(ENDPOINT)
-        .json(&Request {
-            hashes,
-            algorithm: ALGORITHM,
-        })
-        .send()?
-        .error_for_status()?
-        .json()?;
-    Ok(versions.into_keys().collect())
 }

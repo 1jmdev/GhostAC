@@ -4,6 +4,7 @@ pub mod archive;
 mod classfile;
 mod inspection;
 mod logs;
+mod modrinth;
 mod obfuscation;
 
 pub use inspection::inspect;
