@@ -14,6 +14,7 @@ export const inspectionModule = z.enum([
     "launch_arguments",
     "processes",
     "mods",
+    "logs",
     "files",
     "artifacts",
     "network",
