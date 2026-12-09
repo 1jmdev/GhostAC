@@ -3,11 +3,13 @@
 pub mod archive;
 mod classfile;
 mod inspection;
+mod integrity;
 mod logs;
 mod modrinth;
 mod obfuscation;
 pub mod session;
 
 pub use inspection::inspect;
+pub use integrity::inspect as inspect_archive_integrity;
 pub use modrinth::ModrinthRelease;
 pub use session::{GameSession, InstalledMod};

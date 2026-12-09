@@ -26,7 +26,7 @@ pub use context::{Observer, Progress};
 pub use error::{Error, Result};
 pub use finding::{Evidence, Finding, Severity, Verdict};
 pub use identity::Account;
-pub use mods::{GameSession, InstalledMod, ModrinthRelease};
+pub use mods::{GameSession, InstalledMod, ModrinthRelease, inspect_archive_integrity};
 pub use module::Module;
 pub use orchestrator::{HostSummary, Report, run};
 pub use signatures::Signatures;
