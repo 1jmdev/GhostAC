@@ -111,8 +111,8 @@ export function ReportView({
                 </div>
                 <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border text-foreground sm:grid-cols-4">
                     {[
-                        ["Running game", running.length],
-                        ["Stored on computer", stored.length],
+                        ["In-game findings", running.length],
+                        ["File findings", stored.length],
                         ...SEVERITY_LEVELS.slice(0, 2).map((level) => [
                             SEVERITIES[level].label,
                             session.finding_counts?.[level] ?? 0,
@@ -136,12 +136,12 @@ export function ReportView({
                 description="Loaded into the game while it was running: injected code, cheat processes, launch arguments and network activity."
                 emphasis
                 findings={running}
-                title="Running game"
+                title="In-game findings"
             />
             <FindingList
                 description="Present on disk but not necessarily in use: mods in other profiles, downloaded clients and traces of past execution."
                 findings={stored}
-                title="Stored on this computer"
+                title="File findings"
             />
             {notes.length > 0 && (
                 <Collapsible className="flex flex-col gap-3">
