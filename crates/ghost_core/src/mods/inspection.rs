@@ -17,7 +17,7 @@ use crate::{
     finding::{Evidence, Finding, Severity},
     identity::sha1_hex,
     launch_arguments,
-    mods::{archive, logs, modrinth, obfuscation},
+    mods::{archive, logs, modrinth},
     module::Module,
     paths,
     signatures::SourceRating,
@@ -206,18 +206,15 @@ fn assess(context: &Context, candidate: &Candidate, published: bool) -> Vec<Find
         );
     }
 
-    if !published {
-        if report.classes.len() <= HOLLOW_CLASS_LIMIT && !report.nested.is_empty() {
-            findings.push(
-                Finding::new(
-                    Module::Mods,
-                    Severity::Medium,
-                    format!("Hollow loader archive {name}"),
-                )
-                .with_evidence(file_evidence(Some(report.nested.join(", ")))),
-            );
-        }
-        findings.extend(obfuscation::assess(&report.classes, path, &name));
+    if !published && report.classes.len() <= HOLLOW_CLASS_LIMIT && !report.nested.is_empty() {
+        findings.push(
+            Finding::new(
+                Module::Mods,
+                Severity::Medium,
+                format!("Hollow loader archive {name}"),
+            )
+            .with_evidence(file_evidence(Some(report.nested.join(", ")))),
+        );
     }
 
     let has_client = report.tally.has_client();

@@ -99,15 +99,17 @@ pub fn run(signatures: &Signatures, observer: &dyn Observer) -> Result<Report> {
         ));
     }
 
-    let (session, results): (_, Vec<(Module, Result<Vec<Finding>>)>) = rayon::join(
-        || mods::session::inspect(&system),
-        || {
-            Module::ALL
-                .par_iter()
-                .map(|module| (*module, dispatch(&context, *module)))
-                .collect()
-        },
-    );
+    let ((session, session_findings), results): (_, Vec<(Module, Result<Vec<Finding>>)>) =
+        rayon::join(
+            || mods::session::inspect(&context),
+            || {
+                Module::ALL
+                    .par_iter()
+                    .map(|module| (*module, dispatch(&context, *module)))
+                    .collect()
+            },
+        );
+    findings.extend(session_findings);
     for (module, result) in results {
         match result {
             Ok(module_findings) => findings.extend(module_findings),

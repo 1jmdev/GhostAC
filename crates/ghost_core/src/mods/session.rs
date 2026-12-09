@@ -9,11 +9,15 @@ use rayon::prelude::*;
 use serde::Serialize;
 
 use crate::{
+    context::Context,
     error::Result,
+    finding::Finding,
     identity::sha1_hex,
-    mods::modrinth::{self, ModrinthRelease},
+    mods::{
+        integrity,
+        modrinth::{self, ModrinthRelease},
+    },
     paths,
-    system::SystemSnapshot,
 };
 
 const MOD_DIRECTORY: &str = "mods";
@@ -42,9 +46,12 @@ pub struct InstalledMod {
     pub release: Option<ModrinthRelease>,
 }
 
-/// Locates the active game session and checks each of its mods against Modrinth.
-pub fn inspect(system: &SystemSnapshot) -> Option<GameSession> {
-    let process = system.active_game()?;
+/// Locates the active game session, checks each of its mods against Modrinth, and inspects
+/// the structure of every mod that Modrinth does not publish.
+pub fn inspect(context: &Context) -> (Option<GameSession>, Vec<Finding>) {
+    let Some(process) = context.system.active_game() else {
+        return (None, Vec::new());
+    };
     let game_directory = process
         .argument(GAME_DIRECTORY_FLAG)
         .map(PathBuf::from)
@@ -58,12 +65,26 @@ pub fn inspect(system: &SystemSnapshot) -> Option<GameSession> {
     let mut releases = releases.unwrap_or_default();
     mods.iter_mut()
         .for_each(|entry| entry.release = releases.remove(&entry.sha1));
-    Some(GameSession {
+    let findings = mods
+        .par_iter()
+        .filter(|entry| entry.release.is_none())
+        .flat_map_iter(|entry| {
+            let findings = fs::read(&entry.path)
+                .map(|bytes| integrity::inspect(context.signatures, &bytes, &entry.path))
+                .unwrap_or_default();
+            let target = entry.path.display().to_string();
+            findings
+                .into_iter()
+                .map(move |finding| finding.with_target(target.clone()))
+        })
+        .collect();
+    let session = GameSession {
         pid: process.pid,
         game_directory,
         mods,
         verified,
-    })
+    };
+    (Some(session), findings)
 }
 
 fn installed(directory: &Path) -> Result<Vec<InstalledMod>> {
