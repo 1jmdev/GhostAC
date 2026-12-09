@@ -1,6 +1,7 @@
 //! Recursive JAR analysis: class constants, resources, nested JARs, and mod identity.
 
 use std::{
+    fs::File,
     io::{Cursor, Read},
     path::Path,
 };
@@ -55,6 +56,16 @@ pub fn analyze(signatures: &Signatures, bytes: &[u8], path: &Path) -> Result<Arc
         }
     })?;
     Ok(report)
+}
+
+/// Mod identifier declared by the Fabric or Quilt descriptor of the archive at `path`.
+pub fn identifier(path: &Path) -> Option<String> {
+    let mut archive = ZipArchive::new(File::open(path).ok()?).ok()?;
+    MOD_DESCRIPTORS.iter().find_map(|name| {
+        let mut data = Vec::new();
+        archive.by_name(name).ok()?.read_to_end(&mut data).ok()?;
+        mod_id(name, &data)
+    })
 }
 
 fn walk(

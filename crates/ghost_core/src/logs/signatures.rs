@@ -20,7 +20,9 @@ const LOG_LIMIT: usize = 20;
 const CHAT_MARKER: &str = "[CHAT]";
 const LOG_DIRECTORIES: [&str; 2] = ["logs", "crash-reports"];
 const LOG_EXTENSIONS: [&str; 3] = ["log", "gz", "txt"];
+const COMPRESSED_EXTENSION: &str = "gz";
 
+/// Scans the most recent logs and crash reports of `game_directory` for client signatures.
 pub fn inspect(signatures: &Signatures, game_directory: &Path) -> Vec<Finding> {
     let mut logs: Vec<(SystemTime, PathBuf)> = LOG_DIRECTORIES
         .iter()
@@ -43,30 +45,12 @@ pub fn inspect(signatures: &Signatures, game_directory: &Path) -> Vec<Finding> {
             let Some(text) = read(&path) else {
                 return Vec::new();
             };
-            let mut tally = Tally::new();
-            for line in text.lines().filter(|line| !line.contains(CHAT_MARKER)) {
-                signatures.clients.scan(line.as_bytes(), |hit| {
-                    if matches!(hit.subject, Subject::Client(_)) {
-                        tally.record(&hit, || Evidence::File {
-                            path: path.clone(),
-                            timestamp: None,
-                            detail: Some(excerpt(line.as_bytes(), hit.start, hit.end)),
-                        });
-                    }
-                });
-            }
             let name = path
                 .file_name()
                 .unwrap_or_default()
                 .to_string_lossy()
                 .into_owned();
-            tally
-                .findings(
-                    &signatures.database,
-                    Module::Mods,
-                    &format!("game log {name}"),
-                    Severity::High,
-                )
+            scan(signatures, text.lines(), &path, &format!("game log {name}"))
                 .into_iter()
                 .map(|finding| finding.with_timestamp(system::unix_seconds(modified)))
                 .collect()
@@ -74,9 +58,35 @@ pub fn inspect(signatures: &Signatures, game_directory: &Path) -> Vec<Finding> {
         .collect()
 }
 
-fn read(path: &Path) -> Option<String> {
+/// Client signature findings for the non-chat `lines` of the log at `path`.
+pub fn scan<'a>(
+    signatures: &Signatures,
+    lines: impl Iterator<Item = &'a str>,
+    path: &Path,
+    target: &str,
+) -> Vec<Finding> {
+    let mut tally = Tally::new();
+    for line in lines.filter(|line| !line.contains(CHAT_MARKER)) {
+        signatures.clients.scan(line.as_bytes(), |hit| {
+            if matches!(hit.subject, Subject::Client(_)) {
+                tally.record(&hit, || Evidence::File {
+                    path: path.to_path_buf(),
+                    timestamp: None,
+                    detail: Some(excerpt(line.as_bytes(), hit.start, hit.end)),
+                });
+            }
+        });
+    }
+    tally.findings(&signatures.database, Module::Logs, target, Severity::High)
+}
+
+/// Reads a plain or gzip-compressed log as lossy UTF-8.
+pub fn read(path: &Path) -> Option<String> {
     let mut bytes = Vec::new();
-    if path.extension().is_some_and(|extension| extension == "gz") {
+    if path
+        .extension()
+        .is_some_and(|extension| extension == COMPRESSED_EXTENSION)
+    {
         GzDecoder::new(File::open(path).ok()?)
             .read_to_end(&mut bytes)
             .ok()?;

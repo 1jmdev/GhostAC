@@ -17,7 +17,7 @@ use crate::{
     finding::{Evidence, Finding, Severity},
     identity::sha1_hex,
     launch_arguments,
-    mods::{archive, logs, modrinth},
+    mods::{archive, modrinth},
     module::Module,
     paths,
     signatures::SourceRating,
@@ -123,11 +123,6 @@ pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
         .iter()
         .for_each(|directory| summary.push_evidence(Evidence::file(directory, None)));
     findings.push(summary);
-    findings.extend(
-        directories
-            .iter()
-            .flat_map(|directory| logs::inspect(context.signatures, directory)),
-    );
     Ok(findings)
 }
 

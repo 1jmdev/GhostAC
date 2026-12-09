@@ -10,6 +10,7 @@ pub enum Module {
     LaunchArguments,
     Processes,
     Mods,
+    Logs,
     Files,
     Artifacts,
     Network,
@@ -17,11 +18,12 @@ pub enum Module {
 }
 
 impl Module {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Memory,
         Self::LaunchArguments,
         Self::Processes,
         Self::Mods,
+        Self::Logs,
         Self::Files,
         Self::Artifacts,
         Self::Network,
@@ -35,6 +37,7 @@ impl Module {
             Self::LaunchArguments => "Launch arguments",
             Self::Processes => "Processes",
             Self::Mods => "Mods",
+            Self::Logs => "Game logs",
             Self::Files => "Executable files",
             Self::Artifacts => "Execution artifacts",
             Self::Network => "Network",

@@ -10,6 +10,7 @@ mod files;
 mod finding;
 mod identity;
 mod launch_arguments;
+pub mod logs;
 mod memory;
 mod mods;
 mod module;
