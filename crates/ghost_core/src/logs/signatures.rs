@@ -4,7 +4,7 @@ use std::{
     fs::{self, File},
     io::Read,
     path::{Path, PathBuf},
-    time::SystemTime,
+    time::{Duration, SystemTime},
 };
 
 use flate2::read::GzDecoder;
@@ -21,8 +21,10 @@ const CHAT_MARKER: &str = "[CHAT]";
 const LOG_DIRECTORIES: [&str; 2] = ["logs", "crash-reports"];
 const LOG_EXTENSIONS: [&str; 3] = ["log", "gz", "txt"];
 const COMPRESSED_EXTENSION: &str = "gz";
+/// Older logs often come from long-abandoned profiles and say nothing about the player now.
+const LOG_MAX_AGE: Duration = Duration::from_secs(14 * 24 * 60 * 60);
 
-/// Scans the most recent logs and crash reports of `game_directory` for client signatures.
+/// Scans the most recent logs, written within [`LOG_MAX_AGE`], and crash reports of `game_directory` for client signatures.
 pub fn inspect(signatures: &Signatures, game_directory: &Path) -> Vec<Finding> {
     let mut logs: Vec<(SystemTime, PathBuf)> = LOG_DIRECTORIES
         .iter()
@@ -36,6 +38,7 @@ pub fn inspect(signatures: &Signatures, game_directory: &Path) -> Vec<Finding> {
                 .is_some_and(|extension| LOG_EXTENSIONS.iter().any(|known| extension == *known))
         })
         .filter_map(|entry| Some((entry.metadata().ok()?.modified().ok()?, entry.path())))
+        .filter(|(modified, _)| modified.elapsed().is_ok_and(|age| age <= LOG_MAX_AGE))
         .collect();
     logs.sort_unstable_by(|left, right| right.0.cmp(&left.0));
 
