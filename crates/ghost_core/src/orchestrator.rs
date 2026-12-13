@@ -8,6 +8,7 @@ use serde::Serialize;
 use crate::{
     artifacts, bypass,
     context::{Context, Observer},
+    correlation,
     error::Result,
     files,
     finding::{Evidence, Finding, Severity, Verdict},
@@ -124,6 +125,8 @@ pub fn run(signatures: &Signatures, observer: &dyn Observer) -> Result<Report> {
         }
         context.report(module, 1.0, "Complete");
     }
+    let correlated = correlation::inspect(&context, &findings);
+    findings.extend(correlated);
 
     findings.sort_by(|left, right| {
         right

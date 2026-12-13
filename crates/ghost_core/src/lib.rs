@@ -5,6 +5,7 @@
 mod artifacts;
 mod bypass;
 mod context;
+mod correlation;
 mod error;
 mod files;
 mod finding;
