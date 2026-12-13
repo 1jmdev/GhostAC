@@ -108,31 +108,9 @@ impl ProcessMemory {
     }
 
     pub fn modules(&self) -> Vec<PathBuf> {
-        let mut handles = vec![HMODULE::default(); MODULE_CAPACITY];
-        let mut needed = 0u32;
-        // SAFETY: `handles` provides exactly the byte capacity passed as `cb`.
-        let listed = unsafe {
-            EnumProcessModulesEx(
-                self.handle,
-                handles.as_mut_ptr(),
-                (handles.len() * mem::size_of::<HMODULE>()) as u32,
-                &mut needed,
-                LIST_MODULES_ALL,
-            )
-        };
-        if listed.is_err() {
-            return Vec::new();
-        }
-        let count = (needed as usize / mem::size_of::<HMODULE>()).min(handles.len());
-        handles[..count]
-            .iter()
-            .filter_map(|module| {
-                let mut name = [0u16; PATH_CAPACITY];
-                // SAFETY: `name` is a writable UTF-16 buffer whose length the binding passes along.
-                let length =
-                    unsafe { GetModuleFileNameExW(Some(self.handle), Some(*module), &mut name) };
-                (length > 0).then(|| PathBuf::from(OsString::from_wide(&name[..length as usize])))
-            })
+        modules(self.handle)
+            .into_iter()
+            .map(|(_, path)| path)
             .collect()
     }
 }
@@ -151,4 +129,38 @@ impl Drop for ProcessMemory {
             let _ = CloseHandle(self.handle);
         }
     }
+}
+
+/// Base address and file path of every module loaded in the process behind `handle`.
+pub fn modules(handle: HANDLE) -> Vec<(usize, PathBuf)> {
+    let mut handles = vec![HMODULE::default(); MODULE_CAPACITY];
+    let mut needed = 0u32;
+    // SAFETY: `handles` provides exactly the byte capacity passed as `cb`.
+    let listed = unsafe {
+        EnumProcessModulesEx(
+            handle,
+            handles.as_mut_ptr(),
+            (handles.len() * mem::size_of::<HMODULE>()) as u32,
+            &mut needed,
+            LIST_MODULES_ALL,
+        )
+    };
+    if listed.is_err() {
+        return Vec::new();
+    }
+    let count = (needed as usize / mem::size_of::<HMODULE>()).min(handles.len());
+    handles[..count]
+        .iter()
+        .filter_map(|module| {
+            let mut name = [0u16; PATH_CAPACITY];
+            // SAFETY: `name` is a writable UTF-16 buffer whose length the binding passes along.
+            let length = unsafe { GetModuleFileNameExW(Some(handle), Some(*module), &mut name) };
+            (length > 0).then(|| {
+                (
+                    module.0 as usize,
+                    PathBuf::from(OsString::from_wide(&name[..length as usize])),
+                )
+            })
+        })
+        .collect()
 }

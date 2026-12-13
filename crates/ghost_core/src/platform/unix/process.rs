@@ -1,4 +1,4 @@
-//! Linux implementations based on procfs.
+//! Process memory, open files and tracing on Linux through procfs.
 
 use std::{
     fs::{self, File},
