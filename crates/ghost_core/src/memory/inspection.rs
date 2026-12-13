@@ -19,6 +19,7 @@ use crate::{
     memory::{
         baseline::Baseline,
         classes::{self, CLASSES_PER_PACKAGE, NAME_LIMIT, PACKAGE_LIMIT},
+        diagnostics,
     },
     module::Module,
     paths,
@@ -134,6 +135,25 @@ fn inspect_process(
         format!("Indexing archives of {target}"),
     );
     let baseline = Baseline::build(context, process);
+    let mut findings = Vec::new();
+    // Exact class lists from the JVM replace guessing class names from raw memory.
+    let guess_classes = match diagnostics::inspect(context, process, &baseline, &target) {
+        Ok(diagnosed) => {
+            findings.extend(diagnosed);
+            false
+        }
+        Err(error) => {
+            findings.push(
+                Finding::new(
+                    Module::Memory,
+                    Severity::Informational,
+                    format!("JVM diagnostics unavailable for {target}"),
+                )
+                .with_evidence(Evidence::error(error)),
+            );
+            true
+        }
+    };
     let scanned = AtomicU64::new(0);
     let signatures = context.signatures;
     let overlap = signatures
@@ -150,6 +170,7 @@ fn inspect_process(
                 let result = scan_region(
                     context,
                     &baseline,
+                    guess_classes,
                     &memory,
                     process.pid,
                     region,
@@ -168,12 +189,12 @@ fn inspect_process(
         )
         .reduce(RegionResult::default, RegionResult::merge);
 
-    let mut findings = result.tally.findings(
+    findings.extend(result.tally.findings(
         &signatures.database,
         Module::Memory,
         &target,
         Severity::Critical,
-    );
+    ));
     findings.extend(classes::findings(result.unknown, &target));
     if !result.explained.is_empty() {
         findings.push(
@@ -227,6 +248,7 @@ fn inspect_process(
 fn scan_region(
     context: &Context,
     baseline: &Baseline,
+    guess_classes: bool,
     memory: &ProcessMemory,
     pid: u32,
     region: &Region,
@@ -257,11 +279,13 @@ fn scan_region(
                 });
             }
         });
-        classes::visit(chunk, |package, name| {
-            if !baseline.knows(package) {
-                result.record_class(package.to_owned(), [name.to_owned()]);
-            }
-        });
+        if guess_classes {
+            classes::visit(chunk, |package, name| {
+                if !baseline.knows(package) {
+                    result.record_class(package.to_owned(), [name.to_owned()]);
+                }
+            });
+        }
         offset += CHUNK_SIZE;
     }
     result

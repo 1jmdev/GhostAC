@@ -169,7 +169,8 @@ fn read(context: &Context, bytes: &[u8], depth: usize, contents: &mut Contents) 
         if entry.read_to_end(&mut data).is_err() {
             continue;
         }
-        if class && let Some((package, _)) = path.rsplit_once('/') {
+        if class {
+            let package = path.rsplit_once('/').map_or("", |(package, _)| package);
             contents.packages.insert(package.to_owned());
         }
         drop(entry);
