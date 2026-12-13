@@ -89,7 +89,7 @@ const VALUE_CHECKS: [ValueCheck; 26] = [
         r"SYSTEM\CurrentControlSet\Services\SysMain",
         "Start",
         Condition::Equals(4),
-        Severity::High,
+        Severity::Low,
         "SysMain service is disabled",
     ),
     check(
