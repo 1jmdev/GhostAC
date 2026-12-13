@@ -20,6 +20,12 @@ use crate::{
 
 const JAVA_EXECUTABLES: [&str; 2] = ["JAVA.EXE", "JAVAW.EXE"];
 const LIBRARY_FRAGMENT: &str = "\\LIBRARIES\\";
+const SYSTEM_FRAGMENTS: [&str; 3] = [
+    "\\WINDOWS\\",
+    "\\PROGRAM FILES",
+    "\\PROGRAMDATA\\MICROSOFT\\",
+];
+const PAYLOAD_EXTENSIONS: [&str; 4] = [".DLL", ".JAR", ".EXE", ".SYS"];
 
 pub fn inspect(context: &Context, volumes: &[Volume]) -> Vec<Finding> {
     let database = &context.signatures.database;
@@ -74,15 +80,20 @@ pub fn inspect(context: &Context, volumes: &[Volume]) -> Vec<Finding> {
                 .map(|finding| finding.with_timestamp(last_run)),
         );
         if let Some(client) = database.client_for_file_name(&entry.name) {
-            findings.push(
-                Finding::new(
-                    Module::Artifacts,
-                    Severity::High,
-                    format!("{} was executed ({} runs)", entry.name, entry.run_count),
-                )
-                .with_client(&client.name)
-                .with_timestamp(last_run),
-            );
+            let mut finding = Finding::new(
+                Module::Artifacts,
+                Severity::High,
+                format!("{} was executed ({} runs)", entry.name, entry.run_count),
+            )
+            .with_client(&client.name)
+            .with_timestamp(last_run);
+            for file in loaded_payloads(entry) {
+                finding.push_evidence(Evidence::file(
+                    platform::resolve(volumes, file).unwrap_or_else(|| PathBuf::from(file)),
+                    Some(last_run),
+                ));
+            }
+            findings.push(finding);
         }
         if last_run < boot {
             continue;
@@ -155,6 +166,23 @@ fn last_run(entry: &PrefetchFile) -> u64 {
         .map(|time| system::filetime_to_unix(time.filetime()))
         .max()
         .unwrap_or(0)
+}
+
+/// The executable of `entry` and the non-system executables, libraries and archives it loaded,
+/// which name the payload an injector dropped even after it is deleted.
+fn loaded_payloads(entry: &PrefetchFile) -> impl Iterator<Item = &str> {
+    entry
+        .metrics
+        .iter()
+        .map(|metric| metric.file.as_str())
+        .filter(|file| {
+            PAYLOAD_EXTENSIONS
+                .iter()
+                .any(|extension| file.ends_with(extension))
+                && !SYSTEM_FRAGMENTS
+                    .iter()
+                    .any(|fragment| file.contains(fragment))
+        })
 }
 
 fn image_path(entry: &PrefetchFile) -> Option<&str> {
