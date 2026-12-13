@@ -92,3 +92,26 @@ sudo "$scanner" < /dev/tty
         )
     }
 )
+
+export const powershellLauncher = factory.createHandlers(
+    validate("param", codeParameters),
+    async (c) => {
+        const { code } = c.req.valid("param")
+
+        await requireInvitation(c.env.DB, code)
+
+        const { origin } = new URL(c.req.url)
+
+        return c.text(
+            `$ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"
+$scanner = Join-Path $env:TEMP "GhostAnticheat-${code}.exe"
+Invoke-WebRequest -UseBasicParsing -Uri "${origin}/api/download/${code}/windows" -OutFile $scanner
+Start-Process -FilePath $scanner -Verb RunAs
+exit
+`,
+            200,
+            { "Cache-Control": "private, no-store" }
+        )
+    }
+)

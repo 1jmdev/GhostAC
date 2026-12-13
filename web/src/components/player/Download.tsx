@@ -15,11 +15,14 @@ export function Download({
     available: Record<Platform, boolean>
     code: string
 }) {
-    const command = `curl -fsSL ${location.origin}/api/download/${code} | sh`
+    const commands: Record<Platform, string> = {
+        windows: `irm ${location.origin}/api/download/${code}/powershell | iex`,
+        linux: `curl -fsSL ${location.origin}/api/download/${code} | sh`,
+    }
     const steps: Record<Platform, string[]> = {
         windows: [
-            "Download the scanner.",
-            "Open it and allow administrator access.",
+            "Press Win + R, type powershell and press Enter.",
+            "Paste the command, press Enter and allow administrator access.",
             "Confirm the scan and wait until it finishes.",
         ],
         linux: [
@@ -54,34 +57,38 @@ export function Download({
                             <li key={step}>{step}</li>
                         ))}
                     </ol>
-                    {available.linux && platform === "linux" && (
-                        <pre className="overflow-x-auto rounded-lg bg-muted px-4 py-3 text-xs leading-5">
-                            {command}
-                        </pre>
-                    )}
-                    {available[platform] && platform === "linux" ? (
-                        <Button
-                            onClick={() =>
-                                navigator.clipboard.writeText(command)
-                            }
-                            size="xl"
-                        >
-                            <CopyIcon />
-                            Copy command
-                        </Button>
-                    ) : available[platform] ? (
-                        <Button
-                            render={
-                                <a
-                                    download
-                                    href={`/api/download/${code}/${platform}`}
-                                />
-                            }
-                            size="xl"
-                        >
-                            <DownloadIcon />
-                            Download for {LABELS[platform]}
-                        </Button>
+                    {available[platform] ? (
+                        <>
+                            <pre className="overflow-x-auto rounded-lg bg-muted px-4 py-3 text-xs leading-5">
+                                {commands[platform]}
+                            </pre>
+                            <Button
+                                onClick={() =>
+                                    navigator.clipboard.writeText(
+                                        commands[platform]
+                                    )
+                                }
+                                size="xl"
+                            >
+                                <CopyIcon />
+                                Copy command
+                            </Button>
+                            {platform === "windows" && (
+                                <Button
+                                    render={
+                                        <a
+                                            download
+                                            href={`/api/download/${code}/windows`}
+                                        />
+                                    }
+                                    size="xl"
+                                    variant="outline"
+                                >
+                                    <DownloadIcon />
+                                    Or download for {LABELS[platform]}
+                                </Button>
+                            )}
+                        </>
                     ) : (
                         <Alert variant="warning">
                             <AlertTitle>
