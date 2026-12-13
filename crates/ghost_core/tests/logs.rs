@@ -16,6 +16,7 @@ const RULES: &str = concat!(
     include_str!("../../../rules/clients.toml"),
     include_str!("../../../rules/modules.toml"),
     include_str!("../../../rules/rules.toml"),
+    include_str!("../../../rules/mixins.toml"),
 );
 const GAME_DIRECTORY_VARIABLE: &str = "GHOST_GAME_DIRECTORY";
 const NO_PROCESS: u32 = 0;

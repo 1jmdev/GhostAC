@@ -1,0 +1,93 @@
+# Game methods and fields that mixins in unverified mods patch, by how strongly patching them
+# enables cheating. Members are matched exactly in Yarn and Mojang names, the names mixin
+# annotations keep in released archives. Weights add up per archive across distinct targets.
+
+[[mixin_target]]
+name = "Entity attack"
+weight = 2
+members = ["attackEntity"]
+
+[[mixin_target]]
+name = "Attack input"
+weight = 2
+members = ["doAttack", "startAttack", "continueAttack", "handleBlockBreaking"]
+
+[[mixin_target]]
+name = "Attack cooldown"
+weight = 2
+members = ["getAttackCooldownProgress", "getAttackCooldownProgressPerTick", "resetLastAttackedTicks", "getAttackStrengthScale", "getCurrentItemAttackStrengthDelay", "resetAttackStrengthTicker"]
+
+[[mixin_target]]
+name = "Item use cooldown"
+weight = 2
+members = ["itemUseCooldown", "rightClickDelay"]
+
+[[mixin_target]]
+name = "Interaction reach"
+weight = 3
+members = ["getReachDistance", "hasExtendedReach", "getPickRange", "getBlockInteractionRange", "getEntityInteractionRange", "blockInteractionRange", "entityInteractionRange"]
+
+[[mixin_target]]
+name = "Hitbox margin"
+weight = 3
+members = ["getTargetingMargin", "getPickRadius"]
+
+[[mixin_target]]
+name = "Crosshair targeting"
+weight = 2
+members = ["updateTargetedEntity", "updateCrosshairTarget", "findCrosshairTarget"]
+
+[[mixin_target]]
+name = "Velocity handling"
+weight = 3
+members = ["onEntityVelocityUpdate", "handleSetEntityMotion", "onExplosion", "handleExplosion", "setVelocityClient", "lerpMotion"]
+
+[[mixin_target]]
+name = "Entity pushing"
+weight = 1
+members = ["pushAwayFrom", "isPushable", "isPushedByFluids"]
+
+[[mixin_target]]
+name = "Movement packets"
+weight = 2
+members = ["sendMovementPackets", "sendPosition"]
+
+[[mixin_target]]
+name = "Packet sending"
+weight = 1
+members = ["sendPacket", "sendImmediately"]
+
+[[mixin_target]]
+name = "Key state"
+weight = 2
+members = ["setPressed", "setDown"]
+
+[[mixin_target]]
+name = "View rotation"
+weight = 1
+members = ["changeLookDirection", "turn", "updateMouse", "turnPlayer"]
+
+[[mixin_target]]
+name = "Inventory clicks"
+weight = 1
+members = ["clickSlot", "handleInventoryMouseClick"]
+
+[[mixin_target]]
+name = "Entity outlines"
+weight = 2
+members = ["isGlowing", "isCurrentlyGlowing", "hasOutline", "shouldEntityAppearGlowing"]
+
+[[mixin_target]]
+name = "Block face culling"
+weight = 2
+members = ["shouldDrawSide", "shouldRenderFace", "isSideInvisible", "skipRendering"]
+
+[[mixin_target]]
+name = "Game timer"
+weight = 2
+members = ["beginRenderTick", "advanceTime"]
+
+[[mixin_target]]
+name = "Item use slowdown"
+weight = 1
+members = ["isUsingItem"]

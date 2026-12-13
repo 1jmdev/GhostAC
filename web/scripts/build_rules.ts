@@ -1,7 +1,7 @@
 import { $, file, TOML, write } from "bun"
 
 const directory = new URL("../../rules/", import.meta.url).pathname
-const names = ["environment", "clients", "modules", "rules"]
+const names = ["environment", "clients", "modules", "rules", "mixins"]
 
 const sources = await Promise.all(
     names.map((name) => file(`${directory}${name}.toml`).text())

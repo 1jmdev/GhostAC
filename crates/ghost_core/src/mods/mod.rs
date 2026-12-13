@@ -4,6 +4,7 @@ pub mod archive;
 pub mod classfile;
 mod inspection;
 mod integrity;
+mod mixins;
 pub mod modrinth;
 mod obfuscation;
 pub mod session;

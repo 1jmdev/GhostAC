@@ -8,6 +8,7 @@ const RULES: &str = concat!(
     include_str!("../../../rules/clients.toml"),
     include_str!("../../../rules/modules.toml"),
     include_str!("../../../rules/rules.toml"),
+    include_str!("../../../rules/mixins.toml"),
 );
 
 fn load() -> Signatures {

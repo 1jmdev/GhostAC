@@ -17,7 +17,7 @@ use crate::{
     finding::{Evidence, Finding, Severity},
     identity::sha1_hex,
     launch_arguments,
-    mods::{archive, modrinth},
+    mods::{archive, mixins, modrinth},
     module::Module,
     paths,
     signatures::SourceRating,
@@ -203,6 +203,10 @@ fn assess(context: &Context, candidate: &Candidate, published: bool) -> Vec<Find
             )
             .with_evidence(file_evidence(Some(report.nested.join(", ")))),
         );
+    }
+
+    if !published {
+        findings.extend(mixins::finding(database, &report.mixin_targets, &name));
     }
 
     let mut matches = report

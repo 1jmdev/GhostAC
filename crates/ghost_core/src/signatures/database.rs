@@ -42,6 +42,15 @@ pub struct GenericModule {
     pub strings: Vec<String>,
 }
 
+/// A game method or field whose patching by a mixin enables cheating.
+#[derive(Clone, Debug, Deserialize)]
+pub struct MixinTarget {
+    pub name: String,
+    pub weight: u32,
+    /// Exact member names in Yarn and Mojang mappings.
+    pub members: Vec<String>,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum RuleScope {
@@ -116,6 +125,8 @@ pub struct Database {
     pub macro_software: Vec<MacroSoftware>,
     #[serde(rename = "download_source")]
     pub download_sources: Vec<DownloadSource>,
+    #[serde(rename = "mixin_target", default)]
+    pub mixin_targets: Vec<MixinTarget>,
     pub legitimate_agents: Vec<String>,
     pub impersonated_mods: Vec<String>,
     pub forensic_domains: Vec<String>,

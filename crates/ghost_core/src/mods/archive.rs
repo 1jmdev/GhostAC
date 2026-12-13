@@ -1,6 +1,7 @@
 //! Recursive JAR analysis: class constants, resources, nested JARs, and mod identity.
 
 use std::{
+    collections::{BTreeMap, BTreeSet},
     fs::File,
     io::{Cursor, Read},
     path::Path,
@@ -12,7 +13,7 @@ use zip::ZipArchive;
 use crate::{
     error::{Error, Result},
     finding::Evidence,
-    mods::classfile,
+    mods::{classfile, mixins},
     signatures::{RuleScope, Signatures, Tally, excerpt},
 };
 
@@ -44,6 +45,8 @@ pub struct ArchiveReport {
     pub mod_id: Option<String>,
     /// Classes whose constant pool could not be parsed.
     pub malformed: usize,
+    /// Patch locations by index into the database's mixin targets, outer archive only.
+    pub mixin_targets: BTreeMap<usize, BTreeSet<String>>,
 }
 
 pub fn analyze(signatures: &Signatures, bytes: &[u8], path: &Path) -> Result<ArchiveReport> {
@@ -135,6 +138,15 @@ fn walk(
                 buffer.push(b'\n');
             });
             if parsed {
+                // Nested archives are bundled libraries such as Fabric API, not the mod itself.
+                if depth == 0 {
+                    mixins::record(
+                        &signatures.database,
+                        buffer,
+                        &location,
+                        &mut report.mixin_targets,
+                    );
+                }
                 buffer.as_slice()
             } else {
                 report.malformed += 1;
