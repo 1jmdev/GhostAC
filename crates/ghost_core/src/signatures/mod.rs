@@ -5,5 +5,5 @@ mod matcher;
 mod tally;
 
 pub use database::{Database, RuleScope, Signatures, SourceRating};
-pub use matcher::{Matcher, Settings, Subject, excerpt};
+pub use matcher::{Hit, Matcher, Settings, Subject, excerpt};
 pub use tally::Tally;

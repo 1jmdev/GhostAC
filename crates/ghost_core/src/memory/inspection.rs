@@ -1,6 +1,7 @@
-//! Chunked, parallel signature scanning of every readable region of each Minecraft process.
+//! Chunked, parallel scanning of every readable region of each Minecraft process.
 
 use std::{
+    collections::{BTreeMap, BTreeSet},
     path::Path,
     sync::atomic::{AtomicU64, Ordering},
 };
@@ -15,6 +16,10 @@ use crate::{
     error::Result,
     files,
     finding::{Evidence, Finding, Severity},
+    memory::{
+        baseline::Baseline,
+        classes::{self, CLASSES_PER_PACKAGE, NAME_LIMIT, PACKAGE_LIMIT},
+    },
     module::Module,
     paths,
     platform::ProcessMemory,
@@ -49,13 +54,34 @@ impl Region {
 struct RegionResult {
     tally: Tally,
     images: Vec<u64>,
+    /// Signature labels present in memory that installed archives account for.
+    explained: BTreeSet<String>,
+    /// Classes by package that no archive on disk defines or references.
+    unknown: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl RegionResult {
     fn merge(mut self, other: Self) -> Self {
         self.tally.merge(other.tally);
         self.images.extend(other.images);
+        self.explained.extend(other.explained);
+        for (package, names) in other.unknown {
+            self.record_class(package, names);
+        }
         self
+    }
+
+    fn record_class(&mut self, package: String, names: impl IntoIterator<Item = String>) {
+        if self.unknown.len() >= PACKAGE_LIMIT && !self.unknown.contains_key(&package) {
+            return;
+        }
+        let known = self.unknown.entry(package).or_default();
+        for name in names {
+            if known.len() >= CLASSES_PER_PACKAGE {
+                break;
+            }
+            known.insert(name);
+        }
     }
 }
 
@@ -102,19 +128,34 @@ fn inspect_process(
         .map(|region| region.size as u64)
         .sum::<u64>()
         .max(1);
+    context.report(
+        Module::Memory,
+        index as f32 / count as f32,
+        format!("Indexing archives of {target}"),
+    );
+    let baseline = Baseline::build(context, process);
     let scanned = AtomicU64::new(0);
     let signatures = context.signatures;
     let overlap = signatures
         .clients
         .longest()
-        .max(signatures.modules.longest());
+        .max(signatures.modules.longest())
+        .max(NAME_LIMIT);
 
     let result = regions
         .par_iter()
         .map_init(
             || vec![0u8; CHUNK_SIZE + overlap],
             |buffer, region| {
-                let result = scan_region(context, &memory, process.pid, region, buffer, overlap);
+                let result = scan_region(
+                    context,
+                    &baseline,
+                    &memory,
+                    process.pid,
+                    region,
+                    buffer,
+                    overlap,
+                );
                 let done =
                     scanned.fetch_add(region.size as u64, Ordering::Relaxed) + region.size as u64;
                 context.report(
@@ -133,6 +174,22 @@ fn inspect_process(
         &target,
         Severity::Critical,
     );
+    findings.extend(classes::findings(result.unknown, &target));
+    if !result.explained.is_empty() {
+        findings.push(
+            Finding::new(
+                Module::Memory,
+                Severity::Informational,
+                format!(
+                    "{} signature matches in {target} come from installed archives",
+                    result.explained.len()
+                ),
+            )
+            .with_evidence(Evidence::Matches {
+                labels: result.explained.into_iter().collect(),
+            }),
+        );
+    }
     if !result.images.is_empty() {
         let mut finding = Finding::new(
             Module::Memory,
@@ -169,6 +226,7 @@ fn inspect_process(
 
 fn scan_region(
     context: &Context,
+    baseline: &Baseline,
     memory: &ProcessMemory,
     pid: u32,
     region: &Region,
@@ -188,13 +246,22 @@ fn scan_region(
         if offset == 0 && region.is_injection_candidate() && is_pe_image(chunk) {
             result.images.push(address);
         }
-        context
-            .signatures
-            .record(&mut result.tally, chunk, None, |hit| Evidence::Memory {
-                pid,
-                address: address + hit.start as u64,
-                excerpt: excerpt(chunk, hit.start, hit.end),
-            });
+        context.signatures.scan(chunk, None, |hit| {
+            if baseline.explains(&hit) {
+                result.explained.insert(hit.label.to_owned());
+            } else {
+                result.tally.record(&hit, || Evidence::Memory {
+                    pid,
+                    address: address + hit.start as u64,
+                    excerpt: excerpt(chunk, hit.start, hit.end),
+                });
+            }
+        });
+        classes::visit(chunk, |package, name| {
+            if !baseline.knows(package) {
+                result.record_class(package.to_owned(), [name.to_owned()]);
+            }
+        });
         offset += CHUNK_SIZE;
     }
     result

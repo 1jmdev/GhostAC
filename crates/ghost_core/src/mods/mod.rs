@@ -1,10 +1,10 @@
 //! Minecraft mod, version JAR, and game log analysis.
 
 pub mod archive;
-mod classfile;
+pub mod classfile;
 mod inspection;
 mod integrity;
-mod modrinth;
+pub mod modrinth;
 mod obfuscation;
 pub mod session;
 
