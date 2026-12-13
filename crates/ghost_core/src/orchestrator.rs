@@ -125,6 +125,7 @@ pub fn run(signatures: &Signatures, observer: &dyn Observer) -> Result<Report> {
         }
         context.report(module, 1.0, "Complete");
     }
+    correlation::reconcile(&mut findings);
     let correlated = correlation::inspect(&context, &findings);
     findings.extend(correlated);
 

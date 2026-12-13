@@ -205,11 +205,11 @@ fn assess(context: &Context, candidate: &Candidate, published: bool) -> Vec<Find
         );
     }
 
-    let has_client = report.tally.has_client();
     let mut matches = report
         .tally
         .findings(database, Module::Mods, &name, Severity::High);
-    if published && !has_client {
+    // A published build only names a client to check for it, as Polydium does for Catlean.
+    if published {
         matches.iter_mut().for_each(|finding| {
             finding.severity = finding.severity.min(Severity::Low);
         });

@@ -1,8 +1,8 @@
-//! Follow-up of files that a module attributed to a cheat client: their profile, the files
-//! dropped beside them, and copies stored elsewhere under other names.
+//! Cross-module review of client attributions: memory hits explained by published mods, and
+//! follow-up of attributed files, the files dropped beside them, and copies under other names.
 
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, HashMap, HashSet},
     fs::{self, Metadata},
     io,
     path::{Path, PathBuf},
@@ -34,10 +34,43 @@ struct Pivot {
     hash: String,
 }
 
+/// Lowers memory hits for clients that only published mods name, since the loaded classes of
+/// those mods put the same strings in memory.
+pub fn reconcile(findings: &mut [Finding]) {
+    let referenced: HashMap<String, String> = findings
+        .iter()
+        .filter(|finding| finding.module == Module::Mods && finding.severity <= Severity::Low)
+        .filter_map(|finding| Some((finding.client.clone()?, finding.target.clone()?)))
+        .collect();
+    let confirmed: HashSet<String> = findings
+        .iter()
+        .filter(|finding| finding.module != Module::Memory && finding.severity >= Severity::Medium)
+        .filter_map(|finding| finding.client.clone())
+        .collect();
+    for finding in findings
+        .iter_mut()
+        .filter(|finding| finding.module == Module::Memory)
+    {
+        let Some(source) = finding
+            .client
+            .as_ref()
+            .filter(|client| !confirmed.contains(*client))
+            .and_then(|client| referenced.get(client))
+        else {
+            continue;
+        };
+        finding.severity = finding.severity.min(Severity::Medium);
+        finding.push_evidence(Evidence::Line {
+            text: format!("Also named by the published mod {source}"),
+        });
+    }
+}
+
 /// Follows up every existing file that `findings` attribute to a client.
 pub fn inspect(context: &Context, findings: &[Finding]) -> Vec<Finding> {
     let pivots: BTreeMap<PathBuf, String> = findings
         .iter()
+        .filter(|finding| finding.severity >= Severity::Medium)
         .filter_map(|finding| Some((finding.client.as_ref()?, &finding.evidence)))
         .flat_map(|(client, evidence)| {
             evidence.iter().filter_map(move |evidence| match evidence {
