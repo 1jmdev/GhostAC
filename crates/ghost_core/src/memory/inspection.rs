@@ -57,6 +57,7 @@ struct RegionResult {
     images: Vec<u64>,
     /// Signature labels present in memory that installed archives account for.
     explained: BTreeSet<String>,
+    mentioned: BTreeSet<String>,
     /// Classes by package that no archive on disk defines or references.
     unknown: BTreeMap<String, BTreeSet<String>>,
 }
@@ -66,6 +67,7 @@ impl RegionResult {
         self.tally.merge(other.tally);
         self.images.extend(other.images);
         self.explained.extend(other.explained);
+        self.mentioned.extend(other.mentioned);
         for (package, names) in other.unknown {
             self.record_class(package, names);
         }
@@ -211,6 +213,21 @@ fn inspect_process(
             }),
         );
     }
+    if !result.mentioned.is_empty() {
+        findings.push(
+            Finding::new(
+                Module::Memory,
+                Severity::Informational,
+                format!(
+                    "{} signature names appear only as data text in {target}",
+                    result.mentioned.len()
+                ),
+            )
+            .with_evidence(Evidence::Matches {
+                labels: result.mentioned.into_iter().collect(),
+            }),
+        );
+    }
     if !result.images.is_empty() {
         let mut finding = Finding::new(
             Module::Memory,
@@ -269,8 +286,13 @@ fn scan_region(
             result.images.push(address);
         }
         context.signatures.scan(chunk, None, |hit| {
+            if offset > 0 && hit.end <= overlap {
+                return;
+            }
             if baseline.explains(&hit) {
                 result.explained.insert(hit.label.to_owned());
+            } else if !classes::is_constant(chunk, hit.start, hit.end) {
+                result.mentioned.insert(hit.label.to_owned());
             } else {
                 result.tally.record(&hit, || Evidence::Memory {
                     pid,

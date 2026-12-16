@@ -38,6 +38,11 @@ const CLASSES_HIGH: usize = 25;
 const PACKAGES_HIGH: usize = 3;
 pub const CLASSES_PER_PACKAGE: usize = 64;
 pub const PACKAGE_LIMIT: usize = 512;
+const CONSTANT_LOOKBEHIND: usize = 512;
+const CONSTANT_LIMIT: usize = 0x1FFF;
+const UTF8_TAG: u8 = 1;
+const REFCOUNT_LIMIT: u16 = 0x100;
+const ARRAY_LENGTH_LIMIT: u32 = 1 << 24;
 /// Longest class name the pattern accepts; scanners overlap chunks by this amount.
 pub const NAME_LIMIT: usize = 8 * 33 + 64;
 
@@ -63,6 +68,55 @@ pub fn visit(haystack: &[u8], mut visit: impl FnMut(&str, &str)) {
             visit(package, class);
         }
     }
+}
+
+/// Whether `start..end` lies inside a HotSpot symbol or class-file UTF-8 constant, where class
+/// names and string literals live, as opposed to heap text such as cosmetics or chat.
+pub fn is_constant(haystack: &[u8], start: usize, end: usize) -> bool {
+    let floor = start.saturating_sub(CONSTANT_LOOKBEHIND);
+    let mut body = start;
+    loop {
+        if declares(haystack, body, end) {
+            return true;
+        }
+        if body == floor || !is_text(haystack[body - 1]) {
+            return false;
+        }
+        body -= 1;
+    }
+}
+
+fn declares(haystack: &[u8], body: usize, end: usize) -> bool {
+    let bytes = |offset: usize, count: usize| {
+        body.checked_sub(offset)
+            .and_then(|index| haystack.get(index..index + count))
+    };
+    let little = |offset| bytes(offset, 2).map(|pair| u16::from_le_bytes([pair[0], pair[1]]));
+    let big = |offset| bytes(offset, 2).map(|pair| u16::from_be_bytes([pair[0], pair[1]]));
+    let word = |offset| {
+        bytes(offset, 4).map(|quad| u32::from_le_bytes([quad[0], quad[1], quad[2], quad[3]]))
+    };
+    let counted = little(6).is_some_and(|count| count < REFCOUNT_LIMIT || count == u16::MAX);
+    [
+        little(2).filter(|_| counted),
+        little(4).filter(|_| counted && little(2).is_some_and(|hash| hash != 0)),
+        little(8).filter(|_| counted && word(4).is_some_and(|hash| hash >= ARRAY_LENGTH_LIMIT)),
+        big(2).filter(|_| bytes(3, 1) == Some(&[UTF8_TAG])),
+    ]
+    .into_iter()
+    .flatten()
+    .map(usize::from)
+    .any(|length| {
+        length <= CONSTANT_LIMIT
+            && body + length >= end
+            && haystack
+                .get(body..body + length)
+                .is_some_and(|text| text.iter().all(|byte| is_text(*byte)))
+    })
+}
+
+fn is_text(byte: u8) -> bool {
+    byte >= b' ' && byte != 0x7F
 }
 
 pub fn is_runtime(package: &str) -> bool {
