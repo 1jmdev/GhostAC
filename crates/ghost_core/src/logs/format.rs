@@ -25,8 +25,8 @@ pub struct ModList {
     pub declared: usize,
     /// Distinct identifiers, nested mods included, which the declared count enumerates.
     pub distinct: usize,
-    /// Mods loaded from their own archive rather than nested inside another.
-    pub top_level: Vec<String>,
+    /// Identifiers and versions of mods loaded from their own archive rather than nested.
+    pub top_level: Vec<(String, String)>,
 }
 
 /// Parses `[11:28:50] [main/INFO]: message` and `[09Dec2026 11:28:50.123] [main/INFO] [logger/]: message`.
@@ -63,8 +63,8 @@ pub fn mod_list(text: &str) -> Option<ModList> {
     let mut top_level = Vec::new();
     for line in lines.take_while(|line| !line.starts_with('[')) {
         if let Some(rest) = line.strip_prefix(TOP_LEVEL_MARKER) {
-            let identifier = rest.split(' ').next().unwrap_or(rest);
-            top_level.push(identifier.to_owned());
+            let (identifier, version) = rest.split_once(' ').unwrap_or((rest, ""));
+            top_level.push((identifier.to_owned(), version.trim().to_owned()));
             identifiers.insert(identifier);
         } else if let Some((_, rest)) = line.split_once(NESTED_MARKER) {
             identifiers.insert(rest.split(' ').next().unwrap_or(rest));

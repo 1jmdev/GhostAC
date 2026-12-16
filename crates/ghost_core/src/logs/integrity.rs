@@ -55,17 +55,26 @@ pub fn inspect(path: &Path, started: u64, installed: &HashSet<String>) -> Vec<Fi
             "log4j never writes one; text editors do".to_owned(),
         ));
     }
-    let breaks = bytes.iter().filter(|byte| **byte == b'\n').count();
-    let carriage_breaks = bytes.windows(2).filter(|pair| pair == b"\r\n").count();
-    if carriage_breaks > 0 && carriage_breaks < breaks {
+    let text = String::from_utf8_lossy(&bytes);
+    // Messages may embed bare LF, so only the terminators log4j writes before an entry count.
+    let terminators: Vec<bool> = text
+        .split_inclusive('\n')
+        .zip(text.split_inclusive('\n').skip(1))
+        .filter(|(_, next)| format::entry(next.trim_end()).is_some())
+        .map(|(line, _)| line.ends_with("\r\n"))
+        .collect();
+    let carriage_breaks = terminators.iter().filter(|carriage| **carriage).count();
+    if carriage_breaks > 0 && carriage_breaks < terminators.len() {
         findings.push(finding(
             Severity::Medium,
             "latest.log mixes line ending styles".to_owned(),
-            format!("{carriage_breaks} of {breaks} lines end in CRLF"),
+            format!(
+                "{carriage_breaks} of {} log entries end in CRLF; log4j writes one style",
+                terminators.len()
+            ),
         ));
     }
 
-    let text = String::from_utf8_lossy(&bytes);
     let entries: Vec<(usize, u32)> = text
         .lines()
         .enumerate()
@@ -167,26 +176,35 @@ pub fn inspect(path: &Path, started: u64, installed: &HashSet<String>) -> Vec<Fi
                 "Entries were removed from the startup mod list".to_owned(),
             ));
         }
-        let loaded: Vec<&String> = list
+        let loaded: Vec<&(String, String)> = list
             .top_level
             .iter()
-            .filter(|identifier| !BUILTIN_MODS.contains(&identifier.as_str()))
+            .filter(|(identifier, _)| !BUILTIN_MODS.contains(&identifier.as_str()))
             .collect();
-        let missing: Vec<String> = loaded
+        let missing: Vec<&&(String, String)> = loaded
             .iter()
-            .filter(|identifier| !installed.contains(identifier.as_str()))
-            .map(|identifier| identifier.to_string())
+            .filter(|(identifier, _)| !installed.contains(identifier))
             .collect();
         // Most loaded mods must be present to be sure this is the directory the game reads.
         if !missing.is_empty() && missing.len() * 2 < loaded.len() {
-            findings.push(finding(
+            let mut finding = finding(
                 Severity::High,
                 format!(
                     "{} mods loaded at startup are no longer in the mods folder",
                     missing.len()
                 ),
-                sample(missing.iter()),
-            ));
+                format!(
+                    "The startup mod list names them, but no archive among the {} installed \
+                     mods declares them",
+                    installed.len()
+                ),
+            );
+            for (identifier, version) in missing {
+                finding.push_evidence(Evidence::Line {
+                    text: format!("{identifier} {version}").trim_end().to_owned(),
+                });
+            }
+            findings.push(finding);
         }
     }
     findings

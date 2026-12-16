@@ -85,6 +85,7 @@ pub fn inspect(logs: &Path, installed: &HashSet<String>) -> Vec<Finding> {
         .take(HISTORY_LIMIT)
         .filter_map(|path| format::mod_list(&signatures::read(path)?))
         .flat_map(|list| list.top_level)
+        .map(|(identifier, _)| identifier)
         .filter(|identifier| {
             !BUILTIN_MODS.contains(&identifier.as_str()) && !installed.contains(identifier)
         })
