@@ -187,7 +187,7 @@ fn read(context: &Context, bytes: &[u8], depth: usize, contents: &mut Contents) 
                 buffer.extend_from_slice(constant);
                 buffer.push(b'\n');
             });
-            classes::visit(&buffer, |package, _| {
+            classes::visit(&buffer, |package, _, _| {
                 contents.packages.insert(package.to_owned());
             });
             &buffer

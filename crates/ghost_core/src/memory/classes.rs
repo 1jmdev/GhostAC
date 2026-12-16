@@ -2,6 +2,7 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
+    ops::Range,
     str,
     sync::LazyLock,
 };
@@ -53,7 +54,7 @@ static CLASS_NAME: LazyLock<Regex> = LazyLock::new(|| {
 
 /// Visits the package and simple name of every internal class name in `haystack`, such as
 /// `net/example` and `Mod` for `net/example/Mod`, including those inside descriptors.
-pub fn visit(haystack: &[u8], mut visit: impl FnMut(&str, &str)) {
+pub fn visit(haystack: &[u8], mut visit: impl FnMut(&str, &str, Range<usize>)) {
     for found in CLASS_NAME.find_iter(haystack) {
         let preceding = found.start().checked_sub(1).map(|index| haystack[index]);
         if preceding.is_some_and(|byte| {
@@ -65,7 +66,7 @@ pub fn visit(haystack: &[u8], mut visit: impl FnMut(&str, &str)) {
             continue;
         };
         if let Some((package, class)) = name.rsplit_once('/') {
-            visit(package, class);
+            visit(package, class, found.range());
         }
     }
 }

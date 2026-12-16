@@ -302,8 +302,11 @@ fn scan_region(
             }
         });
         if guess_classes {
-            classes::visit(chunk, |package, name| {
-                if !baseline.knows(package) {
+            classes::visit(chunk, |package, name, range| {
+                if (offset == 0 || range.start >= overlap)
+                    && !baseline.knows(package)
+                    && classes::is_constant(chunk, range.start, range.end)
+                {
                     result.record_class(package.to_owned(), [name.to_owned()]);
                 }
             });
