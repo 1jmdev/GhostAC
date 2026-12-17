@@ -27,6 +27,7 @@ use crate::{
 const MOD_DIRECTORY: &str = "mods";
 const VERSIONS_DIRECTORY: &str = "versions";
 const DISABLED_SUFFIX: &str = ".disabled";
+const ARCHIVE_SUFFIX: &str = ".jar";
 const ZIP_SIGNATURE: &[u8] = b"PK\x03\x04";
 const HOLLOW_CLASS_LIMIT: usize = 3;
 const ARCHIVE_SIZE_LIMIT: u64 = 256 << 20;
@@ -189,6 +190,28 @@ fn assess(context: &Context, candidate: &Candidate, published: bool) -> Vec<Find
                 Module::Mods,
                 Severity::High,
                 format!("{name} claims mod id \"{identifier}\" but is not a published build"),
+            )
+            .with_evidence(file_evidence(Some(candidate.hash.clone()))),
+        );
+    }
+
+    let lowercase = name.to_lowercase();
+    let stem = lowercase
+        .trim_end_matches(DISABLED_SUFFIX)
+        .trim_end_matches(ARCHIVE_SUFFIX);
+    if let Some(identifier) = report.mod_id.as_deref()
+        && unpublished
+        && let Some(known) = database
+            .impersonated_mods
+            .iter()
+            .find(|known| stem.starts_with(known.as_str()))
+        && !identifier.to_lowercase().contains(known.as_str())
+    {
+        findings.push(
+            Finding::new(
+                Module::Mods,
+                Severity::High,
+                format!("{name} is named after {known} but declares mod id \"{identifier}\""),
             )
             .with_evidence(file_evidence(Some(candidate.hash.clone()))),
         );
