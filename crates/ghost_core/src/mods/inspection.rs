@@ -17,7 +17,7 @@ use crate::{
     finding::{Evidence, Finding, Severity},
     identity::sha1_hex,
     launch_arguments,
-    mods::{archive, mixins, modrinth},
+    mods::{archive, integrity, mixins, modrinth},
     module::Module,
     paths,
     signatures::SourceRating,
@@ -208,6 +208,18 @@ fn assess(context: &Context, candidate: &Candidate, published: bool) -> Vec<Find
     if !published {
         findings.extend(mixins::finding(database, &report.mixin_targets, &name));
     }
+    // Classpath libraries such as JNA and Mixin trip the structural checks, so only mods get them.
+    if !published
+        && path
+            .components()
+            .any(|component| component.as_os_str() == MOD_DIRECTORY)
+    {
+        findings.extend(integrity::inspect(
+            context.signatures,
+            &candidate.bytes,
+            path,
+        ));
+    }
 
     let mut matches = report
         .tally
@@ -219,11 +231,11 @@ fn assess(context: &Context, candidate: &Candidate, published: bool) -> Vec<Find
         });
     }
     findings.extend(matches);
-    // Launchers disable mods by renaming them, and the loader never reads disabled files.
+    // The loader never reads disabled files, but a disabled cheat is still installed.
     if name.ends_with(DISABLED_SUFFIX) {
         findings
             .iter_mut()
-            .for_each(|finding| finding.severity = finding.severity.min(Severity::Medium));
+            .for_each(|finding| finding.severity = finding.severity.min(Severity::High));
     }
     findings
 }

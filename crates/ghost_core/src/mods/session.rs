@@ -14,10 +14,7 @@ use crate::{
     error::Result,
     finding::{Evidence, Finding, Severity},
     identity::sha1_hex,
-    mods::{
-        integrity,
-        modrinth::{self, ModrinthRelease},
-    },
+    mods::modrinth::{self, ModrinthRelease},
     module::Module,
     paths, platform,
 };
@@ -54,9 +51,8 @@ pub struct InstalledMod {
     pub release: Option<ModrinthRelease>,
 }
 
-/// Locates the active game session, checks each of its mods against Modrinth, inspects the
-/// structure of every enabled mod that Modrinth does not publish, and reports mods disabled
-/// while the game was running.
+/// Locates the active game session, checks each of its mods against Modrinth, and reports mods
+/// disabled while the game was running.
 pub fn inspect(context: &Context) -> (Option<GameSession>, Vec<Finding>) {
     let Some(process) = context.system.active_game() else {
         return (None, Vec::new());
@@ -81,7 +77,7 @@ pub fn inspect(context: &Context) -> (Option<GameSession>, Vec<Finding>) {
         .par_iter()
         .flat_map_iter(|entry| {
             let target = entry.path.display().to_string();
-            assess(context, entry)
+            assess(entry)
                 .into_iter()
                 .map(move |finding| finding.with_target(target.clone()))
         })
@@ -95,7 +91,7 @@ pub fn inspect(context: &Context) -> (Option<GameSession>, Vec<Finding>) {
     (Some(session), findings)
 }
 
-fn assess(context: &Context, entry: &InstalledMod) -> Vec<Finding> {
+fn assess(entry: &InstalledMod) -> Vec<Finding> {
     let disabled = |severity: Severity, title: String| {
         let finding = Finding::new(Module::Mods, severity, title)
             .with_evidence(Evidence::file(&entry.path, entry.changed));
@@ -127,13 +123,7 @@ fn assess(context: &Context, entry: &InstalledMod) -> Vec<Finding> {
                 entry.file_name
             ),
         ),
-        InstalledMod { enabled: false, .. }
-        | InstalledMod {
-            release: Some(_), ..
-        } => Vec::new(),
-        _ => fs::read(&entry.path)
-            .map(|bytes| integrity::inspect(context.signatures, &bytes, &entry.path))
-            .unwrap_or_default(),
+        _ => Vec::new(),
     }
 }
 
