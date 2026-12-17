@@ -22,11 +22,36 @@ fn load() -> Signatures {
 
 /// Smallest class file that declares `name` as its own internal name.
 fn class(name: &str) -> Vec<u8> {
-    let mut bytes = vec![0xCA, 0xFE, 0xBA, 0xBE, 0, 0, 0, 65, 0, 3, 1];
-    bytes.extend_from_slice(&(name.len() as u16).to_be_bytes());
-    bytes.extend_from_slice(name.as_bytes());
-    bytes.extend_from_slice(&[7, 0, 1, 0, 0x21, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    class_referencing(name, &[])
+}
+
+/// Class file named `name` whose constant pool also holds each of `constants`.
+fn class_referencing(name: &str, constants: &[&str]) -> Vec<u8> {
+    let mut bytes = vec![0xCA, 0xFE, 0xBA, 0xBE, 0, 0, 0, 65];
+    bytes.extend_from_slice(&(constants.len() as u16 + 3).to_be_bytes());
+    for (index, text) in [name].iter().chain(constants).enumerate() {
+        bytes.push(1);
+        bytes.extend_from_slice(&(text.len() as u16).to_be_bytes());
+        bytes.extend_from_slice(text.as_bytes());
+        if index == 0 {
+            bytes.extend_from_slice(&[7, 0, 1]);
+        }
+    }
+    bytes.extend_from_slice(&[0, 0x21, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     bytes
+}
+
+/// Pseudo-random bytes with the entropy of an encrypted payload.
+fn encrypted(length: usize) -> Vec<u8> {
+    let mut state: u64 = 0x9E37_79B9_7F4A_7C15;
+    (0..length)
+        .map(|_| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 32) as u8
+        })
+        .collect()
 }
 
 fn archive(entries: &[(String, Vec<u8>)]) -> Vec<u8> {
@@ -133,6 +158,75 @@ fn illegal_names_are_reported() {
         inspect(&archive(&entries))
             .iter()
             .any(|finding| finding.title.contains("cannot be written in Java source"))
+    );
+}
+
+fn titles(entries: &[(String, Vec<u8>)]) -> Vec<String> {
+    inspect(&archive(entries))
+        .into_iter()
+        .map(|finding| finding.title)
+        .collect()
+}
+
+#[test]
+fn class_loader_defining_encrypted_entries_is_reported() {
+    let mut entries = regular_classes();
+    entries.extend([
+        ("net/stub/a".to_owned(), encrypted(4096)),
+        ("PAYLOAD".to_owned(), encrypted(4096)),
+        (
+            "net/stub/Loader.class".to_owned(),
+            class_referencing(
+                "net/stub/Loader",
+                &["defineClass", "/net/stub/a", "/PAYLOAD"],
+            ),
+        ),
+    ]);
+    let findings = inspect(&archive(&entries));
+    let loader = findings
+        .iter()
+        .find(|finding| {
+            finding
+                .title
+                .contains("defines classes from 2 encrypted entries")
+        })
+        .expect("class loader is reported");
+    assert_eq!(loader.severity, Severity::High);
+}
+
+#[test]
+fn unreferenced_encrypted_entries_are_reported() {
+    let mut entries = regular_classes();
+    entries.push(("net/example/blob".to_owned(), encrypted(4096)));
+    assert!(
+        titles(&entries)
+            .iter()
+            .any(|title| title.contains("encrypted entries without a file type"))
+    );
+}
+
+#[test]
+fn entry_points_for_many_launch_mechanisms_are_reported() {
+    let mut entries = regular_classes();
+    entries.extend([
+        ("fabric.mod.json".to_owned(), b"{}".to_vec()),
+        ("META-INF/mods.toml".to_owned(), b"".to_vec()),
+    ]);
+    assert!(titles(&entries).is_empty());
+    entries.extend([
+        (
+            "META-INF/MANIFEST.MF".to_owned(),
+            b"Manifest-Version: 1.0\r\nPremain-Class: net/stub/Agent\r\n".to_vec(),
+        ),
+        (
+            "net/stub/Legacy.class".to_owned(),
+            class_referencing("net/stub/Legacy", &["Lcpw/mods/fml/common/Mod;"]),
+        ),
+    ]);
+    assert!(
+        titles(&entries)
+            .iter()
+            .any(|title| title.contains("entry points for 4 launch mechanisms"))
     );
 }
 

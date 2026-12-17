@@ -15,7 +15,7 @@ use zip::{ZipArchive, result::ZipResult};
 
 use crate::{
     finding::{Evidence, Finding, Severity, sample},
-    mods::{classfile, obfuscation},
+    mods::{classfile, entrypoints::Entrypoints, obfuscation, payloads::Payloads},
     module::Module,
     signatures::{Signatures, Subject},
 };
@@ -122,6 +122,8 @@ struct Survey {
     duplicates: Vec<String>,
     watermarks: BTreeSet<&'static str>,
     nested: Vec<(String, Vec<u8>)>,
+    payloads: Payloads,
+    entrypoints: Entrypoints,
 }
 
 impl Survey {
@@ -155,7 +157,9 @@ impl Survey {
 
     fn record(&mut self, name: String, data: Vec<u8>) {
         if name == MANIFEST {
-            self.listed = manifest_classes(&String::from_utf8_lossy(&data));
+            let manifest = String::from_utf8_lossy(&data);
+            self.listed = manifest_classes(&manifest);
+            self.entrypoints.record_manifest(&manifest);
         }
         if name.ends_with(JAR_SUFFIX) {
             self.nested.push((name, data));
@@ -167,7 +171,10 @@ impl Survey {
                 .any(|exception| name.ends_with(exception));
             if data.starts_with(&classfile::MAGIC) && !exempt {
                 self.disguised.push(name);
+                return;
             }
+            self.entrypoints.record_resource(&name);
+            self.payloads.record_resource(&name, &data);
             return;
         };
         let stem = unversioned(stem);
@@ -183,6 +190,10 @@ impl Survey {
                 String::from_utf8_lossy(declared).into_owned(),
             ));
         }
+        let mut constants = Vec::new();
+        classfile::constants(&data, |constant| constants.push(constant));
+        self.payloads.record_class(stem, &constants);
+        self.entrypoints.record_class(&constants);
         self.watermarks.extend(
             WATERMARK_MATCHER
                 .find_iter(&data)
@@ -342,6 +353,9 @@ impl Survey {
                 }),
             );
         }
+
+        findings.extend(self.payloads.finding(location, &evidence));
+        findings.extend(self.entrypoints.finding(location, &evidence));
 
         // Shaded libraries minified with ProGuard share these statistics with cheats, so they
         // only count once a structural check has failed.

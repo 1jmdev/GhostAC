@@ -2,11 +2,13 @@
 
 pub mod archive;
 pub mod classfile;
+mod entrypoints;
 mod inspection;
 mod integrity;
 mod mixins;
 pub mod modrinth;
 mod obfuscation;
+mod payloads;
 pub mod session;
 
 pub use inspection::inspect;

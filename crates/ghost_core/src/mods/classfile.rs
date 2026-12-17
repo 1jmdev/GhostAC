@@ -11,7 +11,7 @@ const CLASS_TAG: u8 = 7;
 const THIS_CLASS_OFFSET: usize = 2;
 
 /// Visits every `CONSTANT_Utf8` entry; returns `false` when the class file is malformed.
-pub fn constants(class: &[u8], mut visit: impl FnMut(&[u8])) -> bool {
+pub fn constants<'a>(class: &'a [u8], mut visit: impl FnMut(&'a [u8])) -> bool {
     pool(class, |_, tag, body| {
         if tag == UTF8_TAG {
             visit(body);
