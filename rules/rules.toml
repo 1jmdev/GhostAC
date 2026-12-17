@@ -109,6 +109,14 @@ minimum = 5
 strings = ["java/net/URLClassLoader", "defineClass", "java/net/HttpURLConnection", "sun/misc/Unsafe", "defineAnonymousClass", "java/lang/invoke/MethodHandles$Lookup"]
 
 [[rule]]
+tag = "D"
+name = "Native loader stub"
+severity = "high"
+scope = "archive"
+minimum = 6
+strings = ["defineClass", "java/lang/instrument/Instrumentation", "com/sun/jna/Function", "invokePointer", "getByAddress", "java/nio/channels/SocketChannel"]
+
+[[rule]]
 tag = "S"
 name = "Anti-forensic routine"
 severity = "high"
