@@ -58,7 +58,7 @@ pub fn temp() -> PathBuf {
     env::temp_dir()
 }
 
-/// Minecraft game directories: the default root, launcher instances, and `--gameDir` of running games.
+/// Minecraft game directories: the default root, launcher instances, and those of running games.
 pub fn game_directories(system: &SystemSnapshot) -> Vec<PathBuf> {
     let home = home();
     let data = data();
@@ -70,6 +70,7 @@ pub fn game_directories(system: &SystemSnapshot) -> Vec<PathBuf> {
     ];
     let instance_roots = [
         data.join("PrismLauncher").join("instances"),
+        data.join("PolyMC").join("instances"),
         data.join("MultiMC").join("instances"),
         data.join("multimc").join("instances"),
         data.join("ATLauncher").join("instances"),
@@ -91,12 +92,7 @@ pub fn game_directories(system: &SystemSnapshot) -> Vec<PathBuf> {
             }
         }
     }
-    directories.extend(
-        system
-            .game_processes()
-            .filter_map(|process| process.argument(GAME_DIRECTORY_FLAG))
-            .map(PathBuf::from),
-    );
+    directories.extend(system.game_processes().map(game_directory));
     directories.retain(|directory| directory.is_dir());
     directories.sort_unstable();
     directories.dedup();
