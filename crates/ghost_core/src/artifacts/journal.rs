@@ -30,6 +30,8 @@ struct Observations {
     logs_replaced_in_game: Vec<(String, u64)>,
     archived_logs_deleted: Vec<(String, u64)>,
     client_files: Vec<(String, String, u64)>,
+    /// Failure that ended the journal before its last record.
+    interruption: Option<UsnError>,
 }
 
 pub fn inspect(context: &Context) -> Vec<Finding> {
@@ -71,7 +73,16 @@ fn observe(context: &Context) -> Result<Observations, UsnError> {
     let mut seen = HashSet::new();
     let mut observations = Observations::default();
 
-    for entry in journal.try_iter()?.flatten() {
+    for entry in journal.try_iter()? {
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(error) if error.is_parse_error() => continue,
+            // The iterator repeats a failed read forever.
+            Err(error) => {
+                observations.interruption = Some(error);
+                break;
+            }
+        };
         let timestamp = entry.time.to_unix_seconds().max(0) as u64;
         let name = entry.file_name.to_string_lossy();
         let lowercase = name.to_ascii_lowercase();
@@ -205,5 +216,13 @@ fn summarize(observations: Observations) -> Vec<Finding> {
                 .with_timestamp(timestamp)
             }),
     );
+    findings.extend(observations.interruption.map(|error| {
+        Finding::new(
+            Module::Artifacts,
+            Severity::Informational,
+            "USN journal was read only in part",
+        )
+        .with_evidence(Evidence::error(error))
+    }));
     findings
 }
