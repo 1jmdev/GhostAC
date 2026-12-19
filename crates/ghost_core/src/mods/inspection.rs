@@ -13,7 +13,7 @@ use walkdir::{DirEntry, WalkDir};
 
 use crate::{
     context::Context,
-    error::Result,
+    error::{Error, Result},
     finding::{Evidence, Finding, Severity},
     identity::sha1_hex,
     launch_arguments,
@@ -35,7 +35,6 @@ const ORIGIN_KEYS: [&str; 2] = ["HostUrl=", "ReferrerUrl="];
 
 struct Candidate {
     path: PathBuf,
-    bytes: Vec<u8>,
     hash: String,
 }
 
@@ -65,9 +64,8 @@ pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
     let candidates: Vec<Candidate> = archives
         .into_par_iter()
         .filter_map(|path| {
-            let bytes = fs::read(&path).ok()?;
-            let hash = sha1_hex(&bytes);
-            Some(Candidate { path, bytes, hash })
+            let hash = sha1_hex(&fs::read(&path).ok()?);
+            Some(Candidate { path, hash })
         })
         .collect();
 
@@ -142,8 +140,13 @@ fn assess(context: &Context, candidate: &Candidate, published: bool) -> Vec<Find
     };
     let mut findings = Vec::new();
 
-    let report = match archive::analyze(context.signatures, &candidate.bytes, path) {
-        Ok(report) => report,
+    // Archives are read again here so that only those under analysis occupy memory.
+    let analysis = fs::read(path).map_err(Error::from).and_then(|bytes| {
+        let report = archive::analyze(context.signatures, &bytes, path)?;
+        Ok((bytes, report))
+    });
+    let (bytes, report) = match analysis {
+        Ok(analysis) => analysis,
         Err(error) => {
             findings.push(
                 Finding::new(
@@ -237,11 +240,7 @@ fn assess(context: &Context, candidate: &Candidate, published: bool) -> Vec<Find
             .components()
             .any(|component| component.as_os_str() == MOD_DIRECTORY)
     {
-        findings.extend(integrity::inspect(
-            context.signatures,
-            &candidate.bytes,
-            path,
-        ));
+        findings.extend(integrity::inspect(context.signatures, &bytes, path));
     }
 
     let mut matches = report
