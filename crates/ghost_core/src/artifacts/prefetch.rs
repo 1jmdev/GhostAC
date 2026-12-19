@@ -156,7 +156,13 @@ pub fn inspect(context: &Context, volumes: &[Volume]) -> Vec<Finding> {
 
 fn parse(filesystem: &mut StdVirtualFS, path: &Path) -> Option<PrefetchFile> {
     let name = path.file_name()?.to_str()?;
-    read_prefetch_file(name, filesystem.open(path).ok()?).ok()
+    let mut entry = read_prefetch_file(name, filesystem.open(path).ok()?).ok()?;
+    // The parser reserves room for the whole trace chain of the file in every metric.
+    entry
+        .metrics
+        .iter_mut()
+        .for_each(|metric| metric.traces = Vec::new());
+    Some(entry)
 }
 
 fn last_run(entry: &PrefetchFile) -> u64 {
