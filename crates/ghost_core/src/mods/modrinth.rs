@@ -1,6 +1,9 @@
 //! Modrinth lookup of published mod files by SHA-1 digest.
 
-use std::{collections::HashMap, time::Duration};
+use std::{
+    collections::{HashMap, HashSet},
+    time::Duration,
+};
 
 use reqwest::blocking::Client;
 use serde::{Deserialize, Serialize};
@@ -49,19 +52,8 @@ pub fn releases(hashes: &[String]) -> Result<HashMap<String, ModrinthRelease>> {
     if hashes.is_empty() {
         return Ok(HashMap::new());
     }
-    let client = Client::builder()
-        .user_agent(USER_AGENT)
-        .timeout(TIMEOUT)
-        .build()?;
-    let versions: HashMap<String, Version> = client
-        .post(format!("{API}/version_files"))
-        .json(&VersionRequest {
-            hashes,
-            algorithm: ALGORITHM,
-        })
-        .send()?
-        .error_for_status()?
-        .json()?;
+    let client = client()?;
+    let versions = versions(&client, hashes)?;
     let projects = projects(&client, &versions).unwrap_or_default();
     Ok(versions
         .into_iter()
@@ -77,6 +69,33 @@ pub fn releases(hashes: &[String]) -> Result<HashMap<String, ModrinthRelease>> {
             (hash, release)
         })
         .collect())
+}
+
+/// The given SHA-1 digests that belong to a file published on Modrinth.
+pub fn published(hashes: &[String]) -> Result<HashSet<String>> {
+    if hashes.is_empty() {
+        return Ok(HashSet::new());
+    }
+    Ok(versions(&client()?, hashes)?.into_keys().collect())
+}
+
+fn client() -> Result<Client> {
+    Ok(Client::builder()
+        .user_agent(USER_AGENT)
+        .timeout(TIMEOUT)
+        .build()?)
+}
+
+fn versions(client: &Client, hashes: &[String]) -> Result<HashMap<String, Version>> {
+    Ok(client
+        .post(format!("{API}/version_files"))
+        .json(&VersionRequest {
+            hashes,
+            algorithm: ALGORITHM,
+        })
+        .send()?
+        .error_for_status()?
+        .json()?)
 }
 
 fn projects(

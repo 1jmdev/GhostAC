@@ -13,11 +13,14 @@ use walkdir::{DirEntry, WalkDir};
 
 use crate::{
     context::Context,
-    error::{Error, Result},
+    error::Result,
     finding::{Evidence, Finding, Severity},
     identity::sha1_hex,
     launch_arguments,
-    mods::{archive, integrity, mixins, modrinth},
+    mods::{
+        archive::{self, ArchiveReport},
+        integrity, mixins, modrinth,
+    },
     module::Module,
     paths,
     signatures::SourceRating,
@@ -36,6 +39,7 @@ const ORIGIN_KEYS: [&str; 2] = ["HostUrl=", "ReferrerUrl="];
 struct Candidate {
     path: PathBuf,
     hash: String,
+    analysis: Result<ArchiveReport>,
 }
 
 pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
@@ -65,11 +69,24 @@ pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
     archives.sort_unstable();
     archives.dedup();
 
+    let completed = AtomicUsize::new(0);
+    let total = archives.len().max(1);
     let candidates: Vec<Candidate> = archives
         .into_par_iter()
         .filter_map(|path| {
-            let hash = sha1_hex(&fs::read(&path).ok()?);
-            Some(Candidate { path, hash })
+            let bytes = fs::read(&path).ok()?;
+            let candidate = Candidate {
+                hash: sha1_hex(&bytes),
+                analysis: archive::analyze(context.signatures, &bytes, &path),
+                path,
+            };
+            let done = completed.fetch_add(1, Ordering::Relaxed) + 1;
+            context.report(
+                Module::Mods,
+                done as f32 / total as f32,
+                candidate.path.display().to_string(),
+            );
+            Some(candidate)
         })
         .collect();
 
@@ -77,38 +94,28 @@ pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
         .iter()
         .map(|candidate| candidate.hash.clone())
         .collect();
-    let published: HashSet<String> = modrinth::releases(&hashes)
-        .map(|releases| releases.into_keys().collect())
-        .unwrap_or_else(|error| {
-            findings.push(
-                Finding::new(
-                    Module::Mods,
-                    Severity::Informational,
-                    "Modrinth verification unavailable",
-                )
-                .with_evidence(Evidence::error(error)),
-            );
-            HashSet::new()
-        });
+    let published = modrinth::published(&hashes).unwrap_or_else(|error| {
+        findings.push(
+            Finding::new(
+                Module::Mods,
+                Severity::Informational,
+                "Modrinth verification unavailable",
+            )
+            .with_evidence(Evidence::error(error)),
+        );
+        HashSet::new()
+    });
 
-    let completed = AtomicUsize::new(0);
-    let total = candidates.len().max(1);
+    let inspected = candidates.len();
     findings.extend(
         candidates
-            .par_iter()
+            .into_par_iter()
             .flat_map_iter(|candidate| {
-                let findings: Vec<Finding> =
-                    assess(context, candidate, published.contains(&candidate.hash))
-                        .into_iter()
-                        .map(|finding| finding.with_target(candidate.path.display().to_string()))
-                        .collect();
-                let done = completed.fetch_add(1, Ordering::Relaxed) + 1;
-                context.report(
-                    Module::Mods,
-                    done as f32 / total as f32,
-                    candidate.path.display().to_string(),
-                );
-                findings
+                let target = candidate.path.display().to_string();
+                let published = published.contains(&candidate.hash);
+                assess(context, candidate, published)
+                    .into_iter()
+                    .map(move |finding| finding.with_target(target.clone()))
             })
             .collect::<Vec<_>>(),
     );
@@ -118,7 +125,7 @@ pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
         Severity::Informational,
         format!(
             "{} archives inspected, {} published on Modrinth",
-            candidates.len(),
+            inspected,
             published.len()
         ),
     );
@@ -129,7 +136,7 @@ pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
     Ok(findings)
 }
 
-fn assess(context: &Context, candidate: &Candidate, published: bool) -> Vec<Finding> {
+fn assess(context: &Context, candidate: Candidate, published: bool) -> Vec<Finding> {
     let database = &context.signatures.database;
     let path = &candidate.path;
     let name = path
@@ -144,13 +151,8 @@ fn assess(context: &Context, candidate: &Candidate, published: bool) -> Vec<Find
     };
     let mut findings = Vec::new();
 
-    // Archives are read again here so that only those under analysis occupy memory.
-    let analysis = fs::read(path).map_err(Error::from).and_then(|bytes| {
-        let report = archive::analyze(context.signatures, &bytes, path)?;
-        Ok((bytes, report))
-    });
-    let (bytes, report) = match analysis {
-        Ok(analysis) => analysis,
+    let report = match candidate.analysis {
+        Ok(report) => report,
         Err(error) => {
             findings.push(
                 Finding::new(
@@ -243,6 +245,8 @@ fn assess(context: &Context, candidate: &Candidate, published: bool) -> Vec<Find
         && path
             .components()
             .any(|component| component.as_os_str() == MOD_DIRECTORY)
+        // Archives are read again here so that only those under analysis occupy memory.
+        && let Ok(bytes) = fs::read(path)
     {
         findings.extend(integrity::inspect(context.signatures, &bytes, path));
     }

@@ -95,11 +95,11 @@ impl Baseline {
             .filter(|contents| contents.names_client())
             .map(|contents| contents.hash.clone())
             .collect();
-        let published = modrinth::releases(&hashes).unwrap_or_default();
+        let published = modrinth::published(&hashes).unwrap_or_default();
 
         let mut baseline = Self::default();
         for contents in contents {
-            if !contents.names_client() || published.contains_key(&contents.hash) {
+            if !contents.names_client() || published.contains(&contents.hash) {
                 for (subject, labels) in contents.matches {
                     baseline
                         .explained
