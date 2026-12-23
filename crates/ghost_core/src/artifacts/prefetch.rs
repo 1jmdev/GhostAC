@@ -7,6 +7,7 @@ use std::{
 
 use forensic_rs::prelude::{StdVirtualFS, VirtualFileSystem};
 use frnsc_prefetch::prelude::{PrefetchFile, read_prefetch_file};
+use rayon::prelude::*;
 
 use crate::{
     artifacts::inspection::listing,
@@ -41,16 +42,15 @@ pub fn inspect(context: &Context, volumes: &[Volume]) -> Vec<Finding> {
             "Prefetch folder is not readable; run as administrator",
         )];
     };
-    let mut filesystem = StdVirtualFS::new();
-    let entries: Vec<PrefetchFile> = listing_entries
+    let paths: Vec<PathBuf> = listing_entries
         .flatten()
         .map(|entry| entry.path())
         .filter(|path| {
             path.extension()
                 .is_some_and(|extension| extension.eq_ignore_ascii_case("pf"))
         })
-        .filter_map(|path| parse(&mut filesystem, &path))
         .collect();
+    let entries: Vec<PrefetchFile> = paths.par_iter().filter_map(|path| parse(path)).collect();
 
     let mut findings = Vec::new();
     let mut vanished = Vec::new();
@@ -154,9 +154,9 @@ pub fn inspect(context: &Context, volumes: &[Volume]) -> Vec<Finding> {
     findings
 }
 
-fn parse(filesystem: &mut StdVirtualFS, path: &Path) -> Option<PrefetchFile> {
+fn parse(path: &Path) -> Option<PrefetchFile> {
     let name = path.file_name()?.to_str()?;
-    let mut entry = read_prefetch_file(name, filesystem.open(path).ok()?).ok()?;
+    let mut entry = read_prefetch_file(name, StdVirtualFS::new().open(path).ok()?).ok()?;
     // The parser reserves room for the whole trace chain of the file in every metric.
     entry
         .metrics

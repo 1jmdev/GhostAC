@@ -1,5 +1,7 @@
 //! Event log records of log clearing, journal deletion, and clock or service tampering.
 
+use rayon::prelude::*;
+
 use crate::{
     context::Context,
     finding::{Evidence, Finding, Severity},
@@ -85,7 +87,7 @@ pub fn inspect(context: &Context) -> Vec<Finding> {
         .max(1)
         * 1_000;
     EVENT_CHECKS
-        .iter()
+        .par_iter()
         .filter_map(|check| {
             let query = format!(
                 "/q:*[System[(EventID={}) and TimeCreated[timediff(@SystemTime) <= {window}]]]",

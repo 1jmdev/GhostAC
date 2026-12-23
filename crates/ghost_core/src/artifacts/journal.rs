@@ -60,7 +60,7 @@ fn observe(context: &Context) -> Result<Observations, UsnError> {
     let journal = volume.journal();
     // Querying first guarantees the iterator below never creates a journal on a volume without one.
     journal.query()?;
-    let resolver = volume.path_resolver();
+    let resolver = volume.path_resolver_with_cache();
     let game_logs: Vec<String> = paths::game_directories(context.system)
         .iter()
         .map(|directory| {
@@ -84,12 +84,15 @@ fn observe(context: &Context) -> Result<Observations, UsnError> {
             }
         };
         let timestamp = entry.time.to_unix_seconds().max(0) as u64;
+        if timestamp < boot {
+            continue;
+        }
         let name = entry.file_name.to_string_lossy();
         let lowercase = name.to_ascii_lowercase();
         let live_log = LIVE_LOGS.contains(&lowercase.as_str());
         let archived_log = lowercase.ends_with(ARCHIVED_LOG_SUFFIX);
         let extension = tracked_extension(&name);
-        if timestamp < boot || !(live_log || archived_log || extension.is_some()) {
+        if !(live_log || archived_log || extension.is_some()) {
             continue;
         }
         let deleted = entry
@@ -102,13 +105,21 @@ fn observe(context: &Context) -> Result<Observations, UsnError> {
         if !seen.insert((entry.fid, deleted, modified, renamed_in)) {
             continue;
         }
+        let client = database.client_for_file_name(&name);
+        // Resolving a path opens its directory, so only entries that can be reported pay for it.
+        if client.is_none()
+            && !(live_log || archived_log)
+            && !matches!(extension.as_deref(), Some("pf" | "jar"))
+        {
+            continue;
+        }
         let in_game = game_start.is_some_and(|start| timestamp >= start);
         let location = resolver
             .resolve_path(&entry)
             .map_or_else(|| name.to_string(), |path| path.display().to_string());
         let detail = (location, timestamp);
 
-        if let Some(client) = database.client_for_file_name(&name) {
+        if let Some(client) = client {
             observations
                 .client_files
                 .push((client.name.clone(), detail.0.clone(), timestamp));
