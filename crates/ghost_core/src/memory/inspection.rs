@@ -28,7 +28,7 @@ use crate::{
     system::ProcessRecord,
 };
 
-const CHUNK_SIZE: usize = 4 << 20;
+const CHUNK_SIZE: usize = 1 << 20;
 const DOS_SIGNATURE: &[u8] = b"MZ";
 const PE_SIGNATURE: &[u8] = b"PE\0\0";
 const PE_POINTER_OFFSET: usize = 0x3C;

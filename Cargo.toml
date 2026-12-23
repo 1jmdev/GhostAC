@@ -22,6 +22,7 @@ ghost_core = { path = "crates/ghost_core" }
 goblin = "0.10"
 is_elevated = "0.1"
 jiff = "1.0"
+memchr = "2.7"
 nt-time = "0.15"
 procfs = "0.18"
 rayon = "1.12"

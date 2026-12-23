@@ -7,6 +7,7 @@ use std::{
     sync::LazyLock,
 };
 
+use memchr::memchr_iter;
 use regex::bytes::Regex;
 
 use crate::{
@@ -44,8 +45,10 @@ const CONSTANT_LIMIT: usize = 0x1FFF;
 const UTF8_TAG: u8 = 1;
 const REFCOUNT_LIMIT: u16 = 0x100;
 const ARRAY_LENGTH_LIMIT: u32 = 1 << 24;
+const PACKAGE_LENGTH_LIMIT: usize = 8 * 33;
+const SIMPLE_NAME_LIMIT: usize = 64;
 /// Longest class name the pattern accepts; scanners overlap chunks by this amount.
-pub const NAME_LIMIT: usize = 8 * 33 + 64;
+pub const NAME_LIMIT: usize = PACKAGE_LENGTH_LIMIT + SIMPLE_NAME_LIMIT;
 
 static CLASS_NAME: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?-u)(?:[a-z][a-z0-9_]{0,31}/){2,8}[A-Z][A-Za-z0-9_$]{1,63}")
@@ -55,8 +58,32 @@ static CLASS_NAME: LazyLock<Regex> = LazyLock::new(|| {
 /// Visits the package and simple name of every internal class name in `haystack`, such as
 /// `net/example` and `Mod` for `net/example/Mod`, including those inside descriptors.
 pub fn visit(haystack: &[u8], mut visit: impl FnMut(&str, &str, Range<usize>)) {
-    for found in CLASS_NAME.find_iter(haystack) {
-        let preceding = found.start().checked_sub(1).map(|index| haystack[index]);
+    let mut position = 0;
+    for separator in memchr_iter(b'/', haystack) {
+        // The pattern is slow, so it runs only around a separator followed by a capital letter.
+        if separator < position
+            || !haystack
+                .get(separator + 1)
+                .is_some_and(u8::is_ascii_uppercase)
+        {
+            continue;
+        }
+        let floor = position.max(separator.saturating_sub(PACKAGE_LENGTH_LIMIT));
+        let start = haystack[floor..separator]
+            .iter()
+            .rposition(|byte| !matches!(byte, b'a'..=b'z' | b'0'..=b'9' | b'_' | b'/'))
+            .map_or(floor, |index| floor + index + 1);
+        let end = haystack.len().min(separator + 1 + SIMPLE_NAME_LIMIT);
+        // A match starting past the separator belongs to a later one.
+        let Some(found) = CLASS_NAME
+            .find(&haystack[start..end])
+            .filter(|found| start + found.start() < separator)
+        else {
+            continue;
+        };
+        let range = start + found.start()..start + found.end();
+        position = range.end;
+        let preceding = range.start.checked_sub(1).map(|index| haystack[index]);
         if preceding.is_some_and(|byte| {
             (byte.is_ascii_alphanumeric() && byte != b'L') || matches!(byte, b'_' | b'/' | b'.')
         }) {
@@ -66,7 +93,7 @@ pub fn visit(haystack: &[u8], mut visit: impl FnMut(&str, &str, Range<usize>)) {
             continue;
         };
         if let Some((package, class)) = name.rsplit_once('/') {
-            visit(package, class, found.range());
+            visit(package, class, range);
         }
     }
 }

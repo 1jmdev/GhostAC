@@ -467,6 +467,7 @@ dependencies = [
  "goblin",
  "is_elevated",
  "jiff 1.0.0",
+ "memchr",
  "nt-time",
  "procfs",
  "rayon",
