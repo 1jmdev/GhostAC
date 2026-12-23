@@ -1,8 +1,11 @@
 //! Runs the selected modules in parallel and assembles the session report.
 
-use std::collections::HashSet;
+use std::{
+    collections::HashSet,
+    panic,
+    thread::{self, ScopedJoinHandle},
+};
 
-use rayon::prelude::*;
 use serde::Serialize;
 
 use crate::{
@@ -100,16 +103,20 @@ pub fn run(signatures: &Signatures, observer: &dyn Observer) -> Result<Report> {
         ));
     }
 
-    let ((session, session_findings), results): (_, Vec<(Module, Result<Vec<Finding>>)>) =
-        rayon::join(
-            || mods::session::inspect(&context),
-            || {
-                Module::ALL
-                    .par_iter()
-                    .map(|module| (*module, dispatch(&context, *module)))
-                    .collect()
-            },
-        );
+    // Modules wait on disks, processes and the network, which must not occupy the rayon workers.
+    let (host, (session, session_findings), results) = thread::scope(|scope| {
+        let host = scope.spawn(|| HostSummary::from_snapshot(&system));
+        let session = scope.spawn(|| mods::session::inspect(&context));
+        let modules = Module::ALL.map(|module| {
+            let context = &context;
+            (module, scope.spawn(move || dispatch(context, module)))
+        });
+        (
+            join(host),
+            join(session),
+            modules.map(|(module, handle)| (module, join(handle))),
+        )
+    });
     findings.extend(session_findings);
     for (module, result) in results {
         match result {
@@ -141,13 +148,19 @@ pub fn run(signatures: &Signatures, observer: &dyn Observer) -> Result<Report> {
     });
     Ok(Report {
         verdict: Verdict::assess(&findings),
-        host: HostSummary::from_snapshot(&system),
+        host,
         modules: Module::ALL.to_vec(),
         started,
         finished: system::now(),
         session,
         findings,
     })
+}
+
+fn join<T>(handle: ScopedJoinHandle<T>) -> T {
+    handle
+        .join()
+        .unwrap_or_else(|payload| panic::resume_unwind(payload))
 }
 
 fn dispatch(context: &Context, module: Module) -> Result<Vec<Finding>> {

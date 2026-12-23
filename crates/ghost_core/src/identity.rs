@@ -2,6 +2,7 @@
 
 use std::{fs, path::PathBuf, sync::LazyLock};
 
+use rayon::prelude::*;
 use regex::bytes::Regex;
 use serde::Serialize;
 use serde_json::Value;
@@ -121,9 +122,9 @@ pub fn accounts(system: &SystemSnapshot) -> Vec<Account> {
     files.sort_unstable();
     files.dedup();
     let mut accounts: Vec<Account> = files
-        .into_iter()
+        .into_par_iter()
         .filter_map(|path| fs::read(path).ok())
-        .flat_map(|bytes| extract(&bytes))
+        .flat_map_iter(|bytes| extract(&bytes))
         .chain(logged_accounts(system))
         .chain(active_account(system))
         .collect();
@@ -216,9 +217,9 @@ fn account_files() -> Vec<PathBuf> {
 /// Players recorded in the latest log of every game directory.
 fn logged_accounts(system: &SystemSnapshot) -> Vec<Account> {
     paths::game_directories(system)
-        .into_iter()
+        .into_par_iter()
         .filter_map(|directory| fs::read(directory.join("logs/latest.log")).ok())
-        .flat_map(|bytes| {
+        .flat_map_iter(|bytes| {
             LOG_ACCOUNT
                 .captures_iter(&bytes)
                 .filter_map(|captures| {
@@ -244,9 +245,9 @@ fn discovered_files() -> Vec<PathBuf> {
         (home.clone(), 3),
     ];
     roots
-        .into_iter()
+        .into_par_iter()
         .filter(|(root, _)| root.is_dir())
-        .flat_map(|(root, depth)| WalkDir::new(root).max_depth(depth).into_iter().flatten())
+        .flat_map_iter(|(root, depth)| WalkDir::new(root).max_depth(depth).into_iter().flatten())
         .filter(|entry| entry.file_type().is_file())
         .filter(|entry| {
             entry
