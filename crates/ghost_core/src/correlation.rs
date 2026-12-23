@@ -9,6 +9,7 @@ use std::{
     time::SystemTime,
 };
 
+use rayon::prelude::*;
 use walkdir::WalkDir;
 
 use crate::{
@@ -196,8 +197,8 @@ fn copies(pivots: &[Pivot]) -> Vec<Finding> {
         paths::temp(),
         paths::data(),
     ]
-    .iter()
-    .flat_map(|root| {
+    .par_iter()
+    .flat_map_iter(|root| {
         WalkDir::new(root)
             .max_depth(COPY_SEARCH_DEPTH)
             .into_iter()

@@ -51,6 +51,10 @@ pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
         }
         collect_archives(&directory.join(VERSIONS_DIRECTORY), 2, &mut archives);
     }
+    let mut archives: Vec<PathBuf> = archives
+        .into_par_iter()
+        .filter(|path| is_zip(path))
+        .collect();
     archives.extend(
         context
             .system
@@ -273,7 +277,6 @@ fn collect_archives(directory: &Path, depth: usize, archives: &mut Vec<PathBuf>)
                     && entry
                         .metadata()
                         .is_ok_and(|metadata| metadata.len() <= ARCHIVE_SIZE_LIMIT)
-                    && is_zip(entry.path())
             })
             .map(DirEntry::into_path),
     );
