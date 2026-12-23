@@ -104,8 +104,9 @@ pub fn run(signatures: &Signatures, observer: &dyn Observer) -> Result<Report> {
     }
 
     // Modules wait on disks, processes and the network, which must not occupy the rayon workers.
-    let (host, (session, session_findings), results) = thread::scope(|scope| {
+    let (host, files, (session, session_findings), results) = thread::scope(|scope| {
         let host = scope.spawn(|| HostSummary::from_snapshot(&system));
+        let files = scope.spawn(correlation::user_files);
         let session = scope.spawn(|| mods::session::inspect(&context));
         let modules = Module::ALL.map(|module| {
             let context = &context;
@@ -113,6 +114,7 @@ pub fn run(signatures: &Signatures, observer: &dyn Observer) -> Result<Report> {
         });
         (
             join(host),
+            join(files),
             join(session),
             modules.map(|(module, handle)| (module, join(handle))),
         )
@@ -133,7 +135,7 @@ pub fn run(signatures: &Signatures, observer: &dyn Observer) -> Result<Report> {
         context.report(module, 1.0, "Complete");
     }
     correlation::reconcile(&mut findings);
-    let correlated = correlation::inspect(&context, &findings);
+    let correlated = correlation::inspect(&context, &findings, &files);
     findings.extend(correlated);
 
     findings.sort_by(|left, right| {

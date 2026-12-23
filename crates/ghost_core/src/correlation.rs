@@ -68,7 +68,9 @@ pub fn reconcile(findings: &mut [Finding]) {
 }
 
 /// Follows up every existing file that `findings` attribute to a client.
-pub fn inspect(context: &Context, findings: &[Finding]) -> Vec<Finding> {
+///
+/// `files` are the user files among which copies are searched.
+pub fn inspect(context: &Context, findings: &[Finding], files: &[(PathBuf, u64)]) -> Vec<Finding> {
     let pivots: BTreeMap<PathBuf, String> = findings
         .iter()
         .filter(|finding| finding.severity >= Severity::Medium)
@@ -108,8 +110,33 @@ pub fn inspect(context: &Context, findings: &[Finding]) -> Vec<Finding> {
     }) {
         correlated.extend(siblings(context, pivot));
     }
-    correlated.extend(copies(&pivots));
+    correlated.extend(copies(&pivots, files));
     correlated
+}
+
+/// Paths and sizes of the files in user-writable directories.
+pub fn user_files() -> Vec<(PathBuf, u64)> {
+    let home = paths::home();
+    [
+        home.join("Downloads"),
+        home.join("Desktop"),
+        home.join("Documents"),
+        paths::temp(),
+        paths::data(),
+    ]
+    .par_iter()
+    .flat_map_iter(|root| {
+        WalkDir::new(root)
+            .max_depth(COPY_SEARCH_DEPTH)
+            .into_iter()
+            .flatten()
+    })
+    .filter(|entry| entry.file_type().is_file())
+    .filter_map(|entry| {
+        let size = entry.metadata().ok()?.len();
+        Some((entry.into_path(), size))
+    })
+    .collect()
 }
 
 fn profile(pivot: &Pivot) -> Finding {
@@ -182,51 +209,33 @@ fn siblings(context: &Context, pivot: &Pivot) -> Vec<Finding> {
     findings
 }
 
-/// Files in user-writable directories with the same contents as a pivot under another path.
-fn copies(pivots: &[Pivot]) -> Vec<Finding> {
+/// Members of `files` with the same contents as a pivot under another path.
+fn copies(pivots: &[Pivot], files: &[(PathBuf, u64)]) -> Vec<Finding> {
     let by_size: HashMap<u64, Vec<&Pivot>> =
         pivots.iter().fold(HashMap::new(), |mut sizes, pivot| {
             sizes.entry(pivot.metadata.len()).or_default().push(pivot);
             sizes
         });
-    let home = paths::home();
-    [
-        home.join("Downloads"),
-        home.join("Desktop"),
-        home.join("Documents"),
-        paths::temp(),
-        paths::data(),
-    ]
-    .par_iter()
-    .flat_map_iter(|root| {
-        WalkDir::new(root)
-            .max_depth(COPY_SEARCH_DEPTH)
-            .into_iter()
-            .flatten()
-    })
-    .filter(|entry| entry.file_type().is_file())
-    .filter_map(|entry| {
-        let candidates = by_size.get(&entry.metadata().ok()?.len())?;
-        let hash = sha1_hex(&fs::read(entry.path()).ok()?);
-        let pivot = candidates
-            .iter()
-            .find(|pivot| pivot.hash == hash && pivot.path != entry.path())?;
-        Some(
-            Finding::new(
-                Module::Files,
-                Severity::High,
-                format!(
-                    "Copy of {} stored as {}",
-                    name(&pivot.path),
-                    name(entry.path())
-                ),
+    files
+        .par_iter()
+        .filter_map(|(path, size)| {
+            let candidates = by_size.get(size)?;
+            let hash = sha1_hex(&fs::read(path).ok()?);
+            let pivot = candidates
+                .iter()
+                .find(|pivot| pivot.hash == hash && pivot.path != *path)?;
+            Some(
+                Finding::new(
+                    Module::Files,
+                    Severity::High,
+                    format!("Copy of {} stored as {}", name(&pivot.path), name(path)),
+                )
+                .with_client(&pivot.client)
+                .with_evidence(Evidence::file(path, None))
+                .with_evidence(Evidence::file(pivot.path.clone(), None)),
             )
-            .with_client(&pivot.client)
-            .with_evidence(Evidence::file(entry.path(), None))
-            .with_evidence(Evidence::file(pivot.path.clone(), None)),
-        )
-    })
-    .collect()
+        })
+        .collect()
 }
 
 fn has_extension(path: &Path, extensions: &[&str]) -> bool {
