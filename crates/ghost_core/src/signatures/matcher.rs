@@ -1,6 +1,6 @@
 //! Aho-Corasick matching across UTF-8, UTF-16LE, dotted and fullwidth pattern variants.
 
-use aho_corasick::{AhoCorasick, AhoCorasickBuilder, MatchKind};
+use aho_corasick::{AhoCorasick, AhoCorasickBuilder, AhoCorasickKind, MatchKind};
 
 const EXCERPT_RADIUS: usize = 40;
 const FULLWIDTH_OFFSET: u32 = 0xFEE0;
@@ -85,6 +85,7 @@ impl Matcher {
         let longest = needles.iter().map(Vec::len).max().unwrap_or(0);
         let automaton = AhoCorasickBuilder::new()
             .ascii_case_insensitive(settings.case_insensitive)
+            .kind(Some(AhoCorasickKind::DFA))
             .match_kind(MatchKind::LeftmostFirst)
             .build(&needles)
             .expect("signature patterns are within automaton limits");
