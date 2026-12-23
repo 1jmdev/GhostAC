@@ -28,7 +28,7 @@ use crate::{
     system::ProcessRecord,
 };
 
-const CHUNK_SIZE: usize = 16 << 20;
+const CHUNK_SIZE: usize = 4 << 20;
 const DOS_SIGNATURE: &[u8] = b"MZ";
 const PE_SIGNATURE: &[u8] = b"PE\0\0";
 const PE_POINTER_OFFSET: usize = 0x3C;
@@ -52,7 +52,7 @@ impl Region {
 }
 
 #[derive(Default)]
-struct RegionResult {
+struct ChunkResult {
     tally: Tally,
     images: Vec<u64>,
     /// Signature labels present in memory that installed archives account for.
@@ -62,7 +62,7 @@ struct RegionResult {
     unknown: BTreeMap<String, BTreeSet<String>>,
 }
 
-impl RegionResult {
+impl ChunkResult {
     fn merge(mut self, other: Self) -> Self {
         self.tally.merge(other.tally);
         self.images.extend(other.images);
@@ -164,23 +164,33 @@ fn inspect_process(
         .max(signatures.modules.longest())
         .max(NAME_LIMIT);
 
-    let result = regions
+    // A Java heap is one region of many gigabytes, so chunks rather than regions run in parallel.
+    let chunks: Vec<(&Region, usize)> = regions
+        .iter()
+        .flat_map(|region| {
+            (0..region.size)
+                .step_by(CHUNK_SIZE)
+                .map(move |offset| (region, offset))
+        })
+        .collect();
+    let result = chunks
         .par_iter()
         .map_init(
             || vec![0u8; CHUNK_SIZE + overlap],
-            |buffer, region| {
-                let result = scan_region(
+            |buffer, &(region, offset)| {
+                let result = scan_chunk(
                     context,
                     &baseline,
                     guess_classes,
                     &memory,
                     process.pid,
                     region,
+                    offset,
                     buffer,
                     overlap,
                 );
-                let done =
-                    scanned.fetch_add(region.size as u64, Ordering::Relaxed) + region.size as u64;
+                let size = CHUNK_SIZE.min(region.size - offset) as u64;
+                let done = scanned.fetch_add(size, Ordering::Relaxed) + size;
                 context.report(
                     Module::Memory,
                     (index as f32 + done as f32 / total as f32) / count as f32,
@@ -189,7 +199,7 @@ fn inspect_process(
                 result
             },
         )
-        .reduce(RegionResult::default, RegionResult::merge);
+        .reduce(ChunkResult::default, ChunkResult::merge);
 
     findings.extend(result.tally.findings(
         &signatures.database,
@@ -262,56 +272,52 @@ fn inspect_process(
     Ok(findings)
 }
 
-fn scan_region(
+fn scan_chunk(
     context: &Context,
     baseline: &Baseline,
     guess_classes: bool,
     memory: &ProcessMemory,
     pid: u32,
     region: &Region,
+    offset: usize,
     buffer: &mut [u8],
     overlap: usize,
-) -> RegionResult {
-    let mut result = RegionResult::default();
-    let mut offset = 0usize;
-    while offset < region.size {
-        let length = (CHUNK_SIZE + overlap).min(region.size - offset);
-        let address = region.base + offset as u64;
-        let Ok(read) = memory.read(address, &mut buffer[..length]) else {
-            offset += CHUNK_SIZE;
-            continue;
-        };
-        let chunk = &buffer[..read];
-        if offset == 0 && region.is_injection_candidate() && is_pe_image(chunk) {
-            result.images.push(address);
+) -> ChunkResult {
+    let mut result = ChunkResult::default();
+    let length = (CHUNK_SIZE + overlap).min(region.size - offset);
+    let address = region.base + offset as u64;
+    let Ok(read) = memory.read(address, &mut buffer[..length]) else {
+        return result;
+    };
+    let chunk = &buffer[..read];
+    if offset == 0 && region.is_injection_candidate() && is_pe_image(chunk) {
+        result.images.push(address);
+    }
+    context.signatures.scan(chunk, None, |hit| {
+        if offset > 0 && hit.end <= overlap {
+            return;
         }
-        context.signatures.scan(chunk, None, |hit| {
-            if offset > 0 && hit.end <= overlap {
-                return;
-            }
-            if baseline.explains(&hit) {
-                result.explained.insert(hit.label.to_owned());
-            } else if !classes::is_constant(chunk, hit.start, hit.end) {
-                result.mentioned.insert(hit.label.to_owned());
-            } else {
-                result.tally.record(&hit, || Evidence::Memory {
-                    pid,
-                    address: address + hit.start as u64,
-                    excerpt: excerpt(chunk, hit.start, hit.end),
-                });
-            }
-        });
-        if guess_classes {
-            classes::visit(chunk, |package, name, range| {
-                if (offset == 0 || range.start >= overlap)
-                    && !baseline.knows(package)
-                    && classes::is_constant(chunk, range.start, range.end)
-                {
-                    result.record_class(package.to_owned(), [name.to_owned()]);
-                }
+        if baseline.explains(&hit) {
+            result.explained.insert(hit.label.to_owned());
+        } else if !classes::is_constant(chunk, hit.start, hit.end) {
+            result.mentioned.insert(hit.label.to_owned());
+        } else {
+            result.tally.record(&hit, || Evidence::Memory {
+                pid,
+                address: address + hit.start as u64,
+                excerpt: excerpt(chunk, hit.start, hit.end),
             });
         }
-        offset += CHUNK_SIZE;
+    });
+    if guess_classes {
+        classes::visit(chunk, |package, name, range| {
+            if (offset == 0 || range.start >= overlap)
+                && !baseline.knows(package)
+                && classes::is_constant(chunk, range.start, range.end)
+            {
+                result.record_class(package.to_owned(), [name.to_owned()]);
+            }
+        });
     }
     result
 }
@@ -368,8 +374,9 @@ fn inspect_modules(
     let mut findings = vec![listing];
     findings.extend(
         foreign
-            .iter()
-            .flat_map(|module| files::analyze(context, module)),
+            .par_iter()
+            .flat_map_iter(|module| files::analyze(context, module))
+            .collect::<Vec<_>>(),
     );
     findings
 }
