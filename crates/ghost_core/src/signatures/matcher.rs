@@ -1,10 +1,17 @@
 //! Aho-Corasick matching across UTF-8, UTF-16LE, dotted and fullwidth pattern variants.
 
-use aho_corasick::{AhoCorasick, AhoCorasickBuilder, AhoCorasickKind, MatchKind};
+use aho_corasick::{
+    AhoCorasick, AhoCorasickBuilder, AhoCorasickKind, Anchored, Input, MatchKind, StartKind,
+};
 
 const EXCERPT_RADIUS: usize = 40;
 const FULLWIDTH_OFFSET: u32 = 0xFEE0;
 const IDEOGRAPHIC_SPACE: char = '\u{3000}';
+const PREFIX_LENGTH: usize = 4;
+const TRIGRAM_MASK: u32 = 0xFF_FFFF;
+const FILTER_BITS: u32 = 17;
+const FILTER_WORDS: usize = 1 << (FILTER_BITS - u64::BITS.ilog2());
+const HASH_MULTIPLIER: u32 = 0x9E37_79B1;
 
 /// The signature record a pattern belongs to, as an index into its database table.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -16,7 +23,6 @@ pub enum Subject {
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Settings {
-    pub case_insensitive: bool,
     /// Rejects matches preceded by an alphanumeric character or followed by a lowercase continuation.
     pub boundary: bool,
     /// Adds fullwidth Unicode variants (`Ａｕｔｏ`) of ASCII patterns.
@@ -38,6 +44,30 @@ struct Pattern {
     width: usize,
 }
 
+/// Hashed set of byte sequences up to four bytes long, small enough for the L1 cache.
+struct Filter(Box<[u64; FILTER_WORDS]>);
+
+impl Filter {
+    fn new(sequences: impl Iterator<Item = u32>) -> Self {
+        let mut words = Box::new([0; FILTER_WORDS]);
+        for sequence in sequences {
+            let bit = Self::bit(sequence);
+            words[bit / 64] |= 1 << (bit % 64);
+        }
+        Self(words)
+    }
+
+    /// False positives are possible, false negatives are not.
+    fn contains(&self, sequence: u32) -> bool {
+        let bit = Self::bit(sequence);
+        self.0[bit / 64] >> (bit % 64) & 1 == 1
+    }
+
+    fn bit(sequence: u32) -> usize {
+        (sequence.wrapping_mul(HASH_MULTIPLIER) >> (u32::BITS - FILTER_BITS)) as usize
+    }
+}
+
 /// Multi-pattern matcher compiled once per signature table.
 ///
 /// ```
@@ -50,6 +80,9 @@ struct Pattern {
 /// ```
 pub struct Matcher {
     automaton: AhoCorasick,
+    prefixes: Filter,
+    /// Both trigrams of every prefix, so that testing every second offset finds each prefix.
+    trigrams: Filter,
     patterns: Vec<Pattern>,
     settings: Settings,
     longest: usize,
@@ -62,7 +95,11 @@ impl Matcher {
     ) -> Self {
         let mut needles: Vec<Vec<u8>> = Vec::new();
         let mut patterns = Vec::new();
-        for (subject, text) in entries {
+        // The prefix filter cannot represent shorter texts, which would match nearly anything.
+        for (subject, text) in entries
+            .into_iter()
+            .filter(|(_, text)| text.len() >= PREFIX_LENGTH)
+        {
             let mut variants = vec![text.to_owned()];
             if text.contains('/') {
                 variants.push(text.replace('/', "."));
@@ -83,14 +120,23 @@ impl Matcher {
             }
         }
         let longest = needles.iter().map(Vec::len).max().unwrap_or(0);
+        let prefixes = || {
+            needles
+                .iter()
+                .filter_map(|needle| needle.first_chunk().copied().map(u32::from_le_bytes))
+        };
         let automaton = AhoCorasickBuilder::new()
-            .ascii_case_insensitive(settings.case_insensitive)
+            .start_kind(StartKind::Anchored)
             .kind(Some(AhoCorasickKind::DFA))
             .match_kind(MatchKind::LeftmostFirst)
             .build(&needles)
             .expect("signature patterns are within automaton limits");
         Self {
             automaton,
+            prefixes: Filter::new(prefixes()),
+            trigrams: Filter::new(
+                prefixes().flat_map(|prefix| [prefix & TRIGRAM_MASK, prefix >> u8::BITS]),
+            ),
             patterns,
             settings,
             longest,
@@ -103,9 +149,10 @@ impl Matcher {
     }
 
     pub fn scan<'a>(&'a self, haystack: &[u8], mut visit: impl FnMut(Hit<'a>)) {
-        for found in self.automaton.find_iter(haystack) {
-            let pattern = &self.patterns[found.pattern().as_usize()];
-            let (start, end) = (found.start(), found.end());
+        let mut position = 0;
+        while let Some((pattern, start, end)) = self.find(haystack, position) {
+            position = end;
+            let pattern = &self.patterns[pattern];
             if self.settings.boundary && !bounded(haystack, start, end, pattern.width) {
                 continue;
             }
@@ -116,6 +163,33 @@ impl Matcher {
                 end,
             });
         }
+    }
+
+    /// Leftmost match starting at or after `position`, as pattern index, start and end.
+    fn find(&self, haystack: &[u8], mut position: usize) -> Option<(usize, usize, usize)> {
+        while position + PREFIX_LENGTH <= haystack.len() {
+            if let Some(window) = haystack[position + 1..].first_chunk()
+                && !self
+                    .trigrams
+                    .contains(u32::from_le_bytes(*window) & TRIGRAM_MASK)
+            {
+                position += 2;
+                continue;
+            }
+            for start in [position, position + 1] {
+                if haystack[start..]
+                    .first_chunk()
+                    .is_some_and(|prefix| self.prefixes.contains(u32::from_le_bytes(*prefix)))
+                    && let Some(found) = self
+                        .automaton
+                        .find(Input::new(haystack).range(start..).anchored(Anchored::Yes))
+                {
+                    return Some((found.pattern().as_usize(), start, found.end()));
+                }
+            }
+            position += 2;
+        }
+        None
     }
 }
 

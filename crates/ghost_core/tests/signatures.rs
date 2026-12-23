@@ -38,6 +38,13 @@ fn database_parses_and_every_rule_is_satisfiable() {
             rule.tag
         );
     }
+    let texts = (database.clients.iter())
+        .flat_map(|client| client.strings.iter().chain(&client.domains))
+        .chain(database.modules.iter().flat_map(|module| &module.strings))
+        .chain(database.rules.iter().flat_map(|rule| &rule.strings));
+    for text in texts {
+        assert!(text.len() >= 4, "pattern {text:?} is too short to match");
+    }
     for client in &database.clients {
         assert!(
             !client.strings.is_empty() || !client.domains.is_empty(),
@@ -61,7 +68,6 @@ fn client_patterns_match_dotted_and_utf16_forms() {
 #[test]
 fn module_boundaries_accept_camel_case_and_reject_embedded_words() {
     let settings = Settings {
-        case_insensitive: false,
         boundary: true,
         fullwidth: true,
     };
@@ -87,4 +93,23 @@ fn domains_resolve_to_clients_including_subdomains() {
         Some("Vape V4")
     );
     assert!(database.client_for_domain("notvape.gg").is_none());
+}
+
+#[test]
+fn matches_are_found_at_every_offset_and_do_not_overlap() {
+    let matcher = Matcher::new(
+        [
+            (Subject::Client(0), "abcd"),
+            (Subject::Client(1), "abcdef"),
+            (Subject::Client(2), "cdefgh"),
+        ],
+        Settings::default(),
+    );
+    for offset in 0..9 {
+        let mut haystack = vec![b'-'; offset];
+        haystack.extend_from_slice(b"abcdefghabcdcdefgh");
+        assert_eq!(hits(&matcher, &haystack), ["abcd", "abcd", "cdefgh"]);
+    }
+    assert!(hits(&matcher, b"abc").is_empty());
+    assert_eq!(hits(&matcher, b"abcd"), ["abcd"]);
 }

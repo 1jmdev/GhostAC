@@ -214,7 +214,6 @@ impl Signatures {
                         .map(move |text| (Subject::Module(index), text.as_str()))
                 }),
             Settings {
-                case_insensitive: false,
                 boundary: true,
                 fullwidth: true,
             },
