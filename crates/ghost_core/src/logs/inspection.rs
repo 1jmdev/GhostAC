@@ -2,6 +2,8 @@
 
 use std::{collections::HashSet, fs, path::Path};
 
+use rayon::prelude::*;
+
 use crate::{
     context::Context,
     error::Result,
@@ -18,8 +20,8 @@ const ARCHIVE_EXTENSION: &str = "jar";
 
 pub fn inspect(context: &Context) -> Result<Vec<Finding>> {
     let mut findings: Vec<Finding> = paths::game_directories(context.system)
-        .iter()
-        .flat_map(|directory| signatures::inspect(context.signatures, directory))
+        .par_iter()
+        .flat_map_iter(|directory| signatures::inspect(context.signatures, directory))
         .collect();
     if let Some(process) = context.system.active_game() {
         findings.extend(inspect_session(
@@ -54,6 +56,7 @@ fn installed(directory: &Path) -> HashSet<String> {
         .into_iter()
         .flatten()
         .flatten()
+        .par_bridge()
         .map(|entry| entry.path())
         .filter(|path| {
             path.extension()

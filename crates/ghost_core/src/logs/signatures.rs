@@ -8,6 +8,7 @@ use std::{
 };
 
 use flate2::read::GzDecoder;
+use rayon::prelude::*;
 
 use crate::{
     finding::{Evidence, Finding, Severity},
@@ -42,9 +43,9 @@ pub fn inspect(signatures: &Signatures, game_directory: &Path) -> Vec<Finding> {
         .collect();
     logs.sort_unstable_by(|left, right| right.0.cmp(&left.0));
 
-    logs.into_iter()
+    logs.into_par_iter()
         .take(LOG_LIMIT)
-        .flat_map(|(modified, path)| {
+        .flat_map_iter(|(modified, path)| {
             let Some(text) = read(&path) else {
                 return Vec::new();
             };
